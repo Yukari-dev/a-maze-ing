@@ -1,3 +1,13 @@
+import os
+from mlx import Mlx
+from .window_manager import Window
+
+WIDTH = 1920
+HEIGHT = 1080
+
 def main() -> None:
-    print("Hello from a-maze-ing!")
-    print("Hello from Yukari")
+    window: Window = Window(WIDTH, HEIGHT, "a-maze-ing")
+
+    window.loop()
+
+    window.destroy()
