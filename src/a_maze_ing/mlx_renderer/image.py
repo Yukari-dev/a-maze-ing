@@ -42,12 +42,23 @@ class Image:
         data["addr"][offset + 3] = 255
 
     def put_span(self, x: int, y: int, span_size: int, color: int) -> int:
+        if y < 0 or y >= self.height or span_size <= 0:
+            return
+        if x < 0:
+            span_size += x
+            x = 0
+        if x + span_size > self.width:
+            span_size = self.width - x
+        if span_size <= 0:
+            return
+
         data: dict[str, object] = self.get_data()
         bpp = data["bpp"] // 8
+        addr = data["addr"]
         span = bytes(Color.HexToList(color)) * span_size
         
         offset = self._get_offset(x, y, data["size_line"], bpp)
-        data["addr"][offset: offset + span_size * bpp] = span
+        data["addr"][offset: offset + len(span)] = span
 
     def put_rect(self, x0: int, y0: int, x1: int, y1: int, color: int) -> None:
         if x0 >= x1 or y0 >= y1:

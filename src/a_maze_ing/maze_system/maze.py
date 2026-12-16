@@ -1,0 +1,78 @@
+import random
+from .cell import Cell
+
+N, E, S, W = 1, 2, 4, 8
+OPPOSITE = {N: S, S: N, E: W, W: E}
+DELTA: dict[int, tuple[int, int]] = {
+    N: (0, -1),
+    E: (1, 0),
+    S: (0, 1),
+    W: (-1, 0),
+}
+
+PATTERN_42 = [
+    [1, 0, 1, 0, 1, 1, 1],
+    [1, 0, 1, 0, 0, 0, 1],
+    [1, 1, 1, 0, 1, 1, 1],
+    [0, 0, 1, 0, 1, 0, 0],
+    [0, 0, 1, 0, 1, 1, 1]
+]
+
+class Maze:
+    def __init__(self, width, height, seed: int = 42):
+        self.width: int = width
+        self.height: int = height
+        self.seed: int = seed
+
+    def _compute_blocked(self) -> set[tuple[int, int]]:
+        ph = len(PATTERN_42)
+        pw = len(PATTERN_42[0])
+
+        if self.width < pw + 2 or self.height < ph + 2:
+            return set()
+
+        x_off = (self.width - pw) // 2
+        y_off = (self.height - ph) // 2
+        blocked: set[tuple[int, int]] = set()
+        for py in range(ph):
+            for px in range(pw):
+                if PATTERN_42[py][px]:
+                    blocked.add((x_off + px, y_off + py))
+        return blocked
+
+    def create(self) -> list[list[int]]:
+        rng = random.Random(self.seed)
+
+        grid: list[list[int]] = [[N | E | S | W for _ in range(self.width)] for _ in range(self.height)]
+        visited: list[list[bool]] = [[False for _ in range(self.width)] for _ in range(self.height)]
+
+        start: tuple[int, int] = (0, 0)
+        visited[0][0] = True
+        stack:list[tuple[int, int]] = [start]
+
+        while stack:
+            x, y = stack[-1]
+            candidates: list[tuple[int, int, int]] = []
+            for direction, (dx, dy) in DELTA.items():
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < self.width and 0 <= ny < self.height and not visited[ny][nx]:
+                    candidates.append((direction, nx, ny))
+            
+            if candidates:
+                direction, nx, ny = rng.choice(candidates)
+                grid[y][x] &= ~direction
+                grid[ny][nx] &= ~OPPOSITE[direction] 
+                visited[ny][nx] = True
+                stack.append((nx, ny))
+            else:
+                stack.pop()
+        return grid
+
+    def convert_mask_to_cells(self, grid: list[list[int]]) -> list[Cell]:
+        cells: list[Cell] = []
+        for y in range(self.height):
+            for x in range(self.width):
+                cell: Cell = Cell(x, y, grid[y][x])
+                cell.set_neighbors(grid)
+                cells.append(cell)
+        return cells

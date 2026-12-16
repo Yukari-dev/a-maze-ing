@@ -1,6 +1,8 @@
 from mlx import Mlx
 from .image import Image
 from .color import Color
+from ..maze_system import Maze
+from ..maze_system import Cell
 
 
 class Window:
@@ -13,11 +15,16 @@ class Window:
         self.win_ptr: object = None
         self._render_image: object = None
         self._state: dict[str, object] = {}
+        self._maze: Maze | None = None
+        self._grid: list[list[int]] = []
+        self._cells: list[Cell] = []
 
         self._initialize_mlx()
         self._create_window()
         self._install_hooks()
         self._create_render_image()
+        # TODO: self._parse()
+        self._create_maze()
 
     def _initialize_mlx(self) -> None:
         self.mlx = Mlx()
@@ -73,6 +80,12 @@ class Window:
             "bpp": bpp,
             "size_line": size_line,
         }
+
+    def _create_maze(self) -> None:
+        grid_w, grid_h = 20, 15
+        self.maze = Maze(grid_w, grid_h, 42)
+        self.grid = self.maze.create()
+        self._cells = self.maze.convert_mask_to_cells(self.grid)
     
     def _clear(self, color: int) -> None:
         self._render_image.put_rect(0, 0, self.width, self.height, color)
@@ -83,9 +96,39 @@ class Window:
         win_ptr: object = state["win_ptr"]
 
         self._clear(0x000000)
+        self.draw_maze(self.maze)
         
         m.mlx_put_image_to_window(mlx_ptr, win_ptr, self._render_image.get_image(), 0, 0)
         return 0
+
+    def draw_maze(self, maze: Maze) -> None:
+        tile_w, tile_h = 64, 64
+        wall_t = 3
+        wall_color: int = 0xFF0000FF
+        floor_color: int = 0xFF141418
+        for y in range(maze.height):
+            py0 = y * tile_h
+            for x in range(maze.width):
+                px0 = x * tile_w
+                mask = self.grid[y][x]
+                cell = self._cells[y * maze.width + x]
+
+                self._render_image.put_rect(px0, py0, px0 + tile_w, py0 + tile_h, floor_color)
+
+                N, E, S, W = 1, 2, 4, 8
+                if cell.mask & N:
+                    self._render_image.put_rect(px0, py0, px0 + tile_w, py0 + wall_t, wall_color)
+                if cell.mask & S:
+                    self._render_image.put_rect(
+                        px0, py0 + tile_h - wall_t, px0 + tile_w, py0 + tile_h, wall_color
+                    )
+                if cell.mask & W:
+                    self._render_image.put_rect(px0, py0, px0 + wall_t, py0 + tile_h, wall_color)
+                if cell.mask & E:
+                    self._render_image.put_rect(
+                        px0 + tile_w - wall_t, py0, px0 + tile_w, py0 + tile_h, wall_color
+                    )
+
 
     def loop(self) -> None:
         if self.mlx and self.mlx_ptr:
