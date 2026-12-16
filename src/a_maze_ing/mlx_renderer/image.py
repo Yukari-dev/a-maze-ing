@@ -32,11 +32,26 @@ class Image:
 
     def put_pixel(self, x: int, y: int, color: int) -> None:
         data: dict[str, object] = self.get_data()
-        bytes_per_pixel = data["bpp"] // 8
-        offset = self._get_offset(x, y, data["size_line"], bytes_per_pixel)
+        bpp = data["bpp"] // 8
+        offset = self._get_offset(x, y, data["size_line"], bpp)
         
         c = Color(color)
-        data["addr"][offset] = c.r()
-        data["addr"][offset + 1] = c.r()
+        data["addr"][offset] = c.b()
+        data["addr"][offset + 1] = c.g()
         data["addr"][offset + 2] = c.r()
-        data["addr"][offset + 3] = c.r()
+        data["addr"][offset + 3] = 255
+
+    def put_span(self, x: int, y: int, span_size: int, color: int) -> int:
+        data: dict[str, object] = self.get_data()
+        bpp = data["bpp"] // 8
+        span = bytes(Color.HexToList(color)) * span_size
+        
+        offset = self._get_offset(x, y, data["size_line"], bpp)
+        data["addr"][offset: offset + span_size * bpp] = span
+
+    def put_rect(self, x0: int, y0: int, x1: int, y1: int, color: int) -> None:
+        if x0 >= x1 or y0 >= y1:
+            return
+        span_w = x1 - x0
+        for y in range(y0, y1):
+            self.put_span(x0, y, span_w, color)

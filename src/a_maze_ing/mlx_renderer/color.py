@@ -13,13 +13,24 @@ class Color:
         r: int = color & 0xFF
         return (b, g, r)
     
+    @staticmethod
+    def HexToList(color: int) -> list[int, int, int, int]:
+        b, g, r = Color.HexToRgb(color)
+        return [b, g, r, 255]
+    
     @classmethod
     def fromRGB(cls, r: int, g: int, b: int) -> Color:
         return cls(cls.RgbToHex(r, g, b))
 
-    def r(self) -> int:
+    def b(self) -> int:
         return self.HexToRgb(self.color)[0]
     
+    def g(self) -> int:
+        return self.HexToRgb(self.color)[1]
+
+    def r(self) -> int:
+        return self.HexToRgb(self.color)[2]
+
     def to_list(self) -> list:
         b, g, r = self.HexToRgb(self.color)
         return [b, g, r, 255]

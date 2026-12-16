@@ -75,12 +75,7 @@ class Window:
         }
     
     def _clear(self, color: int) -> None:
-        color: int = Color(color)
-        row: bytes = bytes(color.to_list()) * self.width
-        image_data: dict[str, object] = self._render_image.get_data()
-        for y in range(self.height):
-            start = y * image_data["size_line"]
-            image_data["addr"][start:start + self.width * 4] = row
+        self._render_image.put_rect(0, 0, self.width, self.height, color)
 
     def _render_frame(self, state: dict[str, object]) -> int:
         m: Mlx = state["mlx"]
@@ -88,7 +83,7 @@ class Window:
         win_ptr: object = state["win_ptr"]
 
         self._clear(0x000000)
-        self._render_image.put_pixel(500, 500, 0xFFFFFF)
+        # self._render_image.put_pixel(500, 500, 0xFFFFFF)
         
         m.mlx_put_image_to_window(mlx_ptr, win_ptr, self._render_image.get_image(), 0, 0)
         return 0
