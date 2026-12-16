@@ -83,7 +83,6 @@ class Window:
         win_ptr: object = state["win_ptr"]
 
         self._clear(0x000000)
-        # self._render_image.put_pixel(500, 500, 0xFFFFFF)
         
         m.mlx_put_image_to_window(mlx_ptr, win_ptr, self._render_image.get_image(), 0, 0)
         return 0

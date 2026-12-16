@@ -55,3 +55,29 @@ class Image:
         span_w = x1 - x0
         for y in range(y0, y1):
             self.put_span(x0, y, span_w, color)
+
+    def put_line(self, x0: int, y0: int, x1: int, y1: int, color: int) -> None:
+        data: dict[str, object] = self.get_data()
+        bpp = data["bpp"] // 8
+        px = bytes(Color.HexToList(color))
+
+        dx = abs(x1 - x0)
+        dy = -abs(y1 - y0)
+    
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        err = dx + dy
+
+        while True:
+            if 0 <= x0 < self.width and 0 <= y0 < self.height:
+                off = y0 * data["size_line"] + x0 * bpp
+                data["addr"][off: off + bpp] = px
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * err
+            if e2 >= dy:
+                err += dy
+                x0 += sx
+            if e2 <= dx:
+                err += dx
+                y0 += sy
