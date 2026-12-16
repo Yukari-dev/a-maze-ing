@@ -1,14 +1,12 @@
 class Cell:
     x: int
     y: int
-    kind: int
-    wall: bool
+    walls: int
 
-    def __init__(self, x: int, y: int, wall: bool = False, kind: int = 0) -> None:
+    def __init__(self, x: int, y: int, walls = 15) -> None:
         self.x = x
         self.y = y
-        self.wall = False
-        self.kind = kind
+        self.walls = walls
 
 
 class Grid:

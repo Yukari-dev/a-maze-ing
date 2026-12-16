@@ -1,9 +1,10 @@
-from .Cell import Grid
-import random
+from .cell import Grid, Cell
+from .algo import path_find
+from .parser import Parser
+import sys
 
-
-walls = [
-	".",  # 0000 0
+walls_ascii = [
+	"+",  # 0000 0
 	"╹",  # 0001 1
 	"╺",  # 0010 2
 	"┗",  # 0011 3
@@ -21,69 +22,60 @@ walls = [
 	"╋",  # 1111 15
 ]
 
-def print_grid(grid: Grid, width_scale: int = 2, wrap: bool = False):
-	if width_scale <= 0:
-		raise ValueError("Invalid width scale")
+def print_grid(grid: Grid, width_scale: int = 3) -> None:
+	width = grid.width
+	height = grid.height
+	def take_corner(x: int, y: int):
+		mask = 0
+		if 0 <= y - 1 < height and grid[x, y - 1].walls & 8:
+			mask |= 1
+		if grid[x, y].walls & 1:
+			mask |= 2
+		if grid[x, y].walls & 8:
+			mask |= 4
+		if 0 <= x - 1 < width and grid[x - 1, y].walls & 1:
+			mask |= 8
+		return walls_ascii[mask]
 
-	cell_width = width_scale + (2 if wrap else 0)
-	inner_width = (grid.width * cell_width) - (width_scale - 1)
+	def take_corner_right(x: int, y: int):
+		mask = 0
+		if 0 <= y - 1 < height and grid[x, y - 1].walls & 2:
+			mask |= 1
+		if grid[x, y].walls & 2:
+			mask |= 4
+		if grid[x, y].walls & 1:
+			mask |= 8
+		return walls_ascii[mask]
 
-	print("╔", end="")
-	print("═" * inner_width, end="")
-	print("╗")
+	def take_corner_down(x: int, y: int):
+		mask = 0
+		if grid[x, y].walls & 8:
+			mask |= 1
+		if grid[x, y].walls & 4:
+			mask |= 2
+		if 0 <= x - 1 < width and grid[x - 1, y].walls & 4:
+			mask |= 8
+		return walls_ascii[mask]
+  
+	for y in range(height):
+		top = ""
+		middle = ""
+		for x in range(width):
+			walls = grid[x, y].walls
+			top += take_corner(x, y) + (walls_ascii[10] if walls & 1 else " ") * width_scale
+			middle += (walls_ascii[5] if walls & 8 else " ") + " " * width_scale
+		print(top + take_corner_right(width - 1, y))
+		print(middle + (walls_ascii[5] if grid[width - 1, y].walls & 2 else " "))
+	bottom = ""
+	for x in range(width):
+		bottom += take_corner_down(x, height - 1)
+		bottom += (walls_ascii[10] if grid[x, height - 1].walls & 4 else " ") * width_scale
+	print(bottom, end=(walls_ascii[9] if grid[width - 1, height - 1].walls & 2 else " ") + "\n")
 
-	for y in range(grid.height):
-		print("║", end="")
-		for x in range(grid.width):
-			edge = x == grid.width - 1
-			if wrap:
-				print("[", end="")
-			if not grid[x, y].wall:
-				print(" " * (width_scale if not edge else 1), end="")
-			elif edge:
-				print(walls[grid[x, y].kind], end="")
-			else:
-				match grid[x, y].kind:
-					case 0 | 1 | 4 | 5 | 8 | 9 | 12 | 13:
-						print(walls[grid[x, y].kind] + (" " * (width_scale - 1)), end="")
-					case _:
-						print(walls[grid[x, y].kind] + (walls[10] * (width_scale - 1)), end="")
-			if wrap:
-				print("]", end="")
-		print("║")
-	print("╚", end="")
-	print("═" * inner_width, end="")
-	print("╝")
 
-def randomize(grid: Grid) -> None:
-	for x in range(grid.width):
-		for y in range(grid.height):
-			if random.random() <= 0.3:
-				grid[x, y].wall = True
-
-def join(grid: Grid) -> None:
-	def is_wall(x:int, y:int) -> bool:
-		if x < 0 or x >= grid.width or y < 0 or y >= grid.height:
-			return False
-		return grid[x, y].wall
-
-	for x in range(grid.width):
-		for y in range(grid.height):
-			if not grid[x, y].wall:
-				continue
-			i = 0
-			if is_wall(x, y - 1):
-				i |= (1 << 0)
-			if is_wall(x + 1, y):
-				i |= (1 << 1)
-			if is_wall(x, y + 1):
-				i |= (1 << 2)
-			if is_wall(x - 1, y):
-				i |= (1 << 3)
-			grid[x, y].kind = i
 
 def main() -> None:
-	grid = Grid(10, 10)
-	randomize(grid)
-	join(grid)
-	print_grid(grid, 2)
+	config = Parser.parse(sys.argv[1])
+	grid = Grid(config["WIDTH"], config["HEIGHT"])
+	path_find(grid, config["ENTRY"], config["EXIT"])
+	print_grid(grid, 3)
