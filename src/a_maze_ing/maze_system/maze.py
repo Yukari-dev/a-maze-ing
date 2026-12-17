@@ -39,6 +39,16 @@ class Maze:
                 if PATTERN_42[py][px]:
                     blocked.add((x_off + px, y_off + py))
         return blocked
+    
+    def _in_bounds(self, pos: tuple[int, int], dims: tuple[int, int]) -> bool:
+        x, y = pos
+        w, h = dims
+        return 0 <= x < w and 0 <= y < h
+    
+    def check_entry_and_exit(self, entry_pos: tuple[int, int], exit_pos: tuple[int, int]) -> bool:
+        dims = (self.width, self.height)
+        return self._in_bounds(entry_pos, dims) and self._in_bounds(exit_pos, dims)
+        
 
     def create(self) -> list[list[int]]:
         rng = random.Random(self.seed)
@@ -46,8 +56,24 @@ class Maze:
         grid: list[list[int]] = [[N | E | S | W for _ in range(self.width)] for _ in range(self.height)]
         visited: list[list[bool]] = [[False for _ in range(self.width)] for _ in range(self.height)]
 
+        self.blocked = self._compute_blocked()
+        for (bx, by) in self.blocked:
+            visited[by][bx] = True
+
+        start = None
+        for y in range(self.height):
+            for x in range(self.width):
+                if not visited[y][x]:
+                    start = (x, y)
+                    break
+            if start:
+                break
+
+        if start is None:
+            return grid 
+
         start: tuple[int, int] = (0, 0)
-        visited[0][0] = True
+        visited[start[1]][start[0]] = True
         stack:list[tuple[int, int]] = [start]
 
         while stack:

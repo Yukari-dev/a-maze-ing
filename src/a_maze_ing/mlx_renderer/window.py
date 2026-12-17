@@ -3,28 +3,26 @@ from .image import Image
 from .color import Color
 from ..maze_system import Maze
 from ..maze_system import Cell
+from ..parser import *
 
 
 class Window:
-    def __init__(self, width: int, height: int, title: str) -> None:
-        self.width: int = width
-        self.height: int = height
-        self.title: str = title
+    def __init__(self) -> None:
+        self._parse()
+        self._create_maze()
+
+        self.width, self.height = self._get_window_size()
+        self.title: str = "a-maze-ing"
         self.mlx: Mlx | None = None
         self.mlx_ptr: object = None
         self.win_ptr: object = None
         self._render_image: object = None
         self._state: dict[str, object] = {}
-        self._maze: Maze | None = None
-        self._grid: list[list[int]] = []
-        self._cells: list[Cell] = []
 
         self._initialize_mlx()
         self._create_window()
         self._install_hooks()
         self._create_render_image()
-        # TODO: self._parse()
-        self._create_maze()
 
     def _initialize_mlx(self) -> None:
         self.mlx = Mlx()
@@ -82,11 +80,22 @@ class Window:
         }
 
     def _create_maze(self) -> None:
-        grid_w, grid_h = 20, 15
-        self.maze = Maze(grid_w, grid_h, 42)
+        grid_w = self._config["WIDTH"]
+        grid_h = self._config["HEIGHT"]
+        self.maze = Maze(grid_w, grid_h, self._config["SEED"])
         self.grid = self.maze.create()
         self._cells = self.maze.convert_mask_to_cells(self.grid)
-    
+        if not self.maze.check_entry_and_exit(self._config["ENTRY"], self._config["EXIT"]):
+            print(f"ENTRY/EXIT ARE NOT CORRECTLY PLACED IN {sys.argv[1]}")
+            exit(1)
+
+    def _get_window_size(self):
+        padd_x, padd_y = 32, 32
+        return (self._config["WIDTH"] * self._config["CELL_WIDTH"] + padd_x, self._config["HEIGHT"] * self._config["CELL_HEIGHT"] + padd_y)
+
+    def _parse(self):
+        self._config: Config = Parser.parse()
+
     def _clear(self, color: int) -> None:
         self._render_image.put_rect(0, 0, self.width, self.height, color)
 
@@ -96,24 +105,52 @@ class Window:
         win_ptr: object = state["win_ptr"]
 
         self._clear(0x000000)
-        self.draw_maze(self.maze)
-        
+        self.draw_maze()
+
         m.mlx_put_image_to_window(mlx_ptr, win_ptr, self._render_image.get_image(), 0, 0)
         return 0
 
-    def draw_maze(self, maze: Maze) -> None:
-        tile_w, tile_h = 64, 64
-        wall_t = 3
+    def draw_maze(self) -> None:
+        tile_w, tile_h = self._config["CELL_WIDTH"], self._config["CELL_HEIGHT"]
+        entry_pos = self._config["ENTRY"]
+        exit_pos = self._config["EXIT"]
+        wall_t = max(2, tile_w // 14)
         wall_color: int = 0xFF0000FF
         floor_color: int = 0xFF141418
-        for y in range(maze.height):
-            py0 = y * tile_h
-            for x in range(maze.width):
-                px0 = x * tile_w
-                mask = self.grid[y][x]
-                cell = self._cells[y * maze.width + x]
+        pattern_color: int = 0xABAED1F
+        entry_color: int = 0xFFFFFF
+        exit_color: int = 0x00FF00
+
+        maze_w = self.maze.width * tile_w
+        maze_h = self.maze.height * tile_h
+
+        offset_x = max(0, (self.width - maze_w) // 2)
+        offset_y = max(0, (self.height - maze_h) // 2)
+
+        for y in range(self.maze.height):
+            py0 = offset_y + y * tile_h
+            for x in range(self.maze.width):
+                px0 = offset_x + x * tile_w
+                cell = self._cells[y * self.maze.width + x]
+
+                if (x, y) in self.maze.blocked:
+                    self._render_image.put_rect(px0, py0, px0 + tile_w, py0 + tile_h, pattern_color)
+                    continue
 
                 self._render_image.put_rect(px0, py0, px0 + tile_w, py0 + tile_h, floor_color)
+
+                if (x, y) == entry_pos and (x, y):
+                    box_w = max(4, tile_w // 2)
+                    box_h = max(4, tile_h // 2)
+                    bx = px0 + (tile_w - box_w) // 2 
+                    by = py0 + (tile_h - box_h) // 2
+                    self._render_image.put_rect(bx, by, bx + box_w, by + box_h, entry_color)
+                if (x, y) == exit_pos:
+                    box_w = max(4, tile_w // 2)
+                    box_h = max(4, tile_h // 2)
+                    bx = px0 + (tile_w - box_w) // 2 
+                    by = py0 + (tile_h - box_h) // 2
+                    self._render_image.put_rect(bx, by, bx + box_w, by + box_h, exit_color)
 
                 N, E, S, W = 1, 2, 4, 8
                 if cell.mask & N:
