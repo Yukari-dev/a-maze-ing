@@ -1,7 +1,7 @@
 from .cell import Grid, Cell
 import random
 
-def path_find(grid: Grid, entry: tuple[int, int], exit: tuple[int, int]) -> None:
+def gen_maze(grid: Grid, entry: tuple[int, int], exit: tuple[int, int]) -> None:
 	stack = [entry]
 	visited = {entry}
 
@@ -31,18 +31,45 @@ def path_find(grid: Grid, entry: tuple[int, int], exit: tuple[int, int]) -> None
 
 	while stack:
 		walk()
-  
-	def unmask_entrence(x: int, y: int):
-		mask = grid[x, y].walls
-		if y == 0:
-			mask &= ~1
-		elif x == grid.width - 1:
-			mask &= ~2
-		elif y == grid.height - 1:
-			mask &= ~4
-		else:
-			mask &= ~8
-		grid[x, y].walls = mask
-	
-	unmask_entrence(entry[0], entry[1])
-	unmask_entrence(exit[0], exit[1])
+
+
+
+def path_find(grid: Grid, entry: tuple[int, int], exit: tuple[int, int]) -> list[tuple[int, int]]:
+	queue = [entry]
+	came_from: dict[tuple[int, int], tuple[int, int]] = {entry: (-1, -1)}
+	def is_valid(x: int, y: int):
+		return x >= 0 and x < grid.width and y >= 0 and y < grid.height and (x, y) not in came_from.keys()
+
+	def walk() -> bool:
+		front = queue.pop(0)
+		if front == exit:
+			return True
+		x, y = front[0], front[1]
+		walls = grid[x, y].walls
+		if not walls & 1 and is_valid(x, y - 1):
+			queue.append((x, y - 1))
+			came_from[x, y - 1] = (x, y)
+		if not walls & 2 and is_valid(x + 1, y):
+			queue.append((x + 1, y))
+			came_from[x + 1, y] = (x, y)
+		if not walls & 4 and is_valid(x, y + 1):
+			queue.append((x, y + 1))
+			came_from[x, y + 1] = (x, y)
+		if not walls & 8 and is_valid(x - 1, y):
+			queue.append((x - 1, y))
+			came_from[x - 1, y] = (x, y)
+		return False
+
+	while queue:
+		if walk():
+			break
+
+	ret = []
+	selected: tuple[int, int] = exit
+	while selected != entry:
+		if came_from[selected] != (-1, -1):
+			ret.append(came_from[selected])
+			selected = came_from[selected]
+	ret.append(entry)
+	ret.reverse()
+	return ret
