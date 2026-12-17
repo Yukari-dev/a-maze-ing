@@ -1,4 +1,5 @@
 import random
+import math
 from collections import deque
 from .cell import Cell
 
@@ -178,3 +179,50 @@ class Maze:
                 cell.set_neighbors(grid)
                 cells.append(cell)
         return cells
+
+    def path_find_dijkstra(self, grid: list[list[int]], entry: tuple[int, int], exit: tuple[int, int]) -> list[tuple[int, int]]:
+        values = {(x, y): (math.inf, (-1, -1)) for x in range(self.width) for y in range(self.height)}
+        values[entry] = (0, (-1, -1))
+        queue = [entry]
+
+        def is_valid(x: int, y: int):
+            return 0 <= x < self.width and 0 <= y < self.height
+        
+        def walk():
+            v = math.inf
+            idx = -1
+            for i, q in enumerate(queue):
+                if values[q][0] < v:
+                    v = values[q][0]
+                    idx = i
+            x, y = queue.pop(idx)
+
+            walls = grid[y][x]
+            neighbors = []
+            for d in (N, S, E, W):
+                dx, dy = DELTA[d]
+                nx, ny = x + dx, y + dy
+                if not (walls & d) and self._in_bounds((nx, ny), (self.width, self.height)):
+                    neighbors.append((nx, ny))
+            if not neighbors:
+                return
+            for n in neighbors:
+                if v + 1 < values[n][0]:
+                    queue.append(n)
+                    values[n] = (v + 1, (x, y))
+
+        while queue:
+            walk()
+      
+        if not self._in_bounds(entry, (self.width, self.height)) or not self._in_bounds(exit, (self.width, self.height)):
+            return []
+        if values[exit][0] == math.inf:
+            return []
+
+        path: list[tuple[int, int]] = []
+        cur: tuple[int, int] | None = exit
+        while cur is not None and cur != (-1, -1):
+            path.append(cur)
+            cur = values[cur][1]
+        path.reverse()
+        return path

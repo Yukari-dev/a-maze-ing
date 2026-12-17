@@ -104,14 +104,11 @@ class Window:
         m: Mlx = state["mlx"]
         mlx_ptr = state["mlx_ptr"]
         window = state["window"]
-        # escape
         if keycode == 65307:
             m.mlx_loop_exit(mlx_ptr)
-        # num 1
         if keycode == 49:
             window._create_maze()
             window._find_path()
-        # num 2
         if keycode == 50:
             window._show_path = not window._show_path
             window._is_dirty = True
@@ -170,7 +167,8 @@ class Window:
         self._is_dirty = True
 
     def _find_path(self):
-        self._path = self.maze.path_finding(self.grid, self._config["ENTRY"], self._config["EXIT"])
+        # self._path = self.maze.path_finding(self.grid, self._config["ENTRY"], self._config["EXIT"])
+        self._path = self.maze.path_find_dijkstra(self.grid, self._config["ENTRY"], self._config["EXIT"])
 
     def _get_window_size(self):
         padd_x, padd_y = 128, 128
@@ -214,7 +212,7 @@ class Window:
         tile_w, tile_h = self._config["CELL_WIDTH"], self._config["CELL_HEIGHT"]
         entry_pos = self._config["ENTRY"]
         exit_pos = self._config["EXIT"]
-        wall_t = max(2, tile_w // 32)
+        wall_t = max(2, tile_w // 8)
         palette: dict[str, int] = self._palettes[self._palette_idx]
         wall_color: int = palette["wall"]
         floor_color: int = palette["floor"]
@@ -291,8 +289,6 @@ class Window:
             bx = px0 + (tile_w - box_w) // 2
             by = py0 + (tile_h - box_h) // 2
             self._render_image.put_rect(bx, by, bx + box_w, by + box_h, path_color)
-
-
 
     def loop(self) -> None:
         if self.mlx and self.mlx_ptr:
