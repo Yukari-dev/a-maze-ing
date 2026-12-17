@@ -1,6 +1,6 @@
-from .mlx_renderer import Window
+from a_maze_ing import *
 
-def main() -> None:
+if __name__ == "__main__":
     window: Window = Window()
     window.loop()
     window.destroy()

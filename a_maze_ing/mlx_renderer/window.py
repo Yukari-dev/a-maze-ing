@@ -18,6 +18,7 @@ class Window:
         self.win_ptr: object = None
         self._render_image: object = None
         self._state: dict[str, object] = {}
+        self._is_dirty: bool = True
 
         self._initialize_mlx()
         self._create_window()
@@ -83,11 +84,15 @@ class Window:
         grid_w = self._config["WIDTH"]
         grid_h = self._config["HEIGHT"]
         self.maze = Maze(grid_w, grid_h, self._config["SEED"])
-        self.grid = self.maze.create()
+        self.grid = self.maze.create_perfect_maze()
+        if not self._config["PERFECT"]:
+            self.maze.create_imperfect_maze(self.grid)
         self._cells = self.maze.convert_mask_to_cells(self.grid)
         if not self.maze.check_entry_and_exit(self._config["ENTRY"], self._config["EXIT"]):
             print(f"ENTRY/EXIT ARE NOT CORRECTLY PLACED IN {sys.argv[1]}")
             exit(1)
+        self._is_dirty = True
+
 
     def _get_window_size(self):
         padd_x, padd_y = 32, 32
@@ -99,13 +104,18 @@ class Window:
     def _clear(self, color: int) -> None:
         self._render_image.put_rect(0, 0, self.width, self.height, color)
 
+    def _build_scene(self):
+        self._clear(0x000000)
+        self.draw_maze()
+
     def _render_frame(self, state: dict[str, object]) -> int:
         m: Mlx = state["mlx"]
         mlx_ptr: object = state["mlx_ptr"]
         win_ptr: object = state["win_ptr"]
-
-        self._clear(0x000000)
-        self.draw_maze()
+    
+        if self._is_dirty:
+            self._build_scene()
+            self._is_dirty = False
 
         m.mlx_put_image_to_window(mlx_ptr, win_ptr, self._render_image.get_image(), 0, 0)
         return 0
@@ -165,6 +175,12 @@ class Window:
                     self._render_image.put_rect(
                         px0 + tile_w - wall_t, py0, px0 + tile_w, py0 + tile_h, wall_color
                     )
+
+                # box_w = max(4, tile_w // 2)
+                # box_h = max(4, tile_h // 2)
+                # bx = px0 + (tile_w - box_w) // 2 
+                # by = py0 + (tile_h - box_h) // 2
+                # self._render_image.put_rect(bx, by, bx + box_w, by + box_h, 0x00F4FF)
 
 
     def loop(self) -> None:

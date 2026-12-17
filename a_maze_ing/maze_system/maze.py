@@ -23,6 +23,7 @@ class Maze:
         self.width: int = width
         self.height: int = height
         self.seed: int = seed
+        self.blocked: set[tuple[int, int]] = ()
 
     def _compute_blocked(self) -> set[tuple[int, int]]:
         ph = len(PATTERN_42)
@@ -44,13 +45,17 @@ class Maze:
         x, y = pos
         w, h = dims
         return 0 <= x < w and 0 <= y < h
+
+    @staticmethod
+    def _open_dirs(mask: int) -> list[int]:
+        return [d for d in (N, E, S, W) if not (mask & d)]
     
     def check_entry_and_exit(self, entry_pos: tuple[int, int], exit_pos: tuple[int, int]) -> bool:
         dims = (self.width, self.height)
         return self._in_bounds(entry_pos, dims) and self._in_bounds(exit_pos, dims)
         
 
-    def create(self) -> list[list[int]]:
+    def create_perfect_maze(self) -> list[list[int]]:
         rng = random.Random(self.seed)
 
         grid: list[list[int]] = [[N | E | S | W for _ in range(self.width)] for _ in range(self.height)]
@@ -94,6 +99,42 @@ class Maze:
                 stack.pop()
         return grid
 
+    def create_imperfect_maze(self, grid: list[list[int]], ratio: float = 1.0) -> list[list[int]]:
+        rng = random.Random(self.seed)
+        blocked = self.blocked
+
+        dead_ends: list[tuple[int, int]] = []
+        for y in range(self.height):
+            for x in range(self.width):
+                if (x, y) in blocked:
+                    continue
+                if len(self._open_dirs(grid[y][x])) == 1:
+                    dead_ends.append((x, y))
+        
+        rng.shuffle(dead_ends)
+        for (x, y) in dead_ends:
+            if rng.random() > ratio:
+                continue
+
+            mask = grid[y][x]
+            candidates: list[tuple[int, int, int]] = []
+            for d in (N, S, E, W):
+                if mask & d:
+                    dx, dy = DELTA[d]
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < self.width and 0 <= ny < self.height and (nx, ny) not in blocked:
+                        candidates.append((d, nx, ny))
+            if not candidates:
+                continue
+
+            d, nx, ny = rng.choice(candidates)
+            grid[y][x] &= ~d
+            grid[ny][nx] &= ~OPPOSITE[d]
+
+        return grid
+
+        
+            
     def convert_mask_to_cells(self, grid: list[list[int]]) -> list[Cell]:
         cells: list[Cell] = []
         for y in range(self.height):
