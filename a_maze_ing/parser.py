@@ -48,7 +48,7 @@ class Parser:
             "EXIT": (ConfigMethods.config_coords, (19,14)),
             "OUTPUT_FILE": (ConfigMethods.config_str, "maze.txt"),
             "PERFECT": (ConfigMethods.config_bool, False),
-            "SEED": (ConfigMethods.config_int, 42)
+            "SEED": (ConfigMethods.config_int, None)
         }
         return Config(options)
 

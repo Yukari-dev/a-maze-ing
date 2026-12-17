@@ -1,4 +1,5 @@
 import random
+from collections import deque
 from .cell import Cell
 
 N, E, S, W = 1, 2, 4, 8
@@ -19,7 +20,7 @@ PATTERN_42 = [
 ]
 
 class Maze:
-    def __init__(self, width, height, seed: int = 42):
+    def __init__(self, width, height, seed: int):
         self.width: int = width
         self.height: int = height
         self.seed: int = seed
@@ -40,7 +41,7 @@ class Maze:
                 if PATTERN_42[py][px]:
                     blocked.add((x_off + px, y_off + py))
         return blocked
-    
+
     def _in_bounds(self, pos: tuple[int, int], dims: tuple[int, int]) -> bool:
         x, y = pos
         w, h = dims
@@ -49,11 +50,10 @@ class Maze:
     @staticmethod
     def _open_dirs(mask: int) -> list[int]:
         return [d for d in (N, E, S, W) if not (mask & d)]
-    
+
     def check_entry_and_exit(self, entry_pos: tuple[int, int], exit_pos: tuple[int, int]) -> bool:
         dims = (self.width, self.height)
         return self._in_bounds(entry_pos, dims) and self._in_bounds(exit_pos, dims)
-        
 
     def create_perfect_maze(self) -> list[list[int]]:
         rng = random.Random(self.seed)
@@ -88,7 +88,7 @@ class Maze:
                 nx, ny = x + dx, y + dy
                 if 0 <= nx < self.width and 0 <= ny < self.height and not visited[ny][nx]:
                     candidates.append((direction, nx, ny))
-            
+
             if candidates:
                 direction, nx, ny = rng.choice(candidates)
                 grid[y][x] &= ~direction
@@ -110,7 +110,7 @@ class Maze:
                     continue
                 if len(self._open_dirs(grid[y][x])) == 1:
                     dead_ends.append((x, y))
-        
+
         rng.shuffle(dead_ends)
         for (x, y) in dead_ends:
             if rng.random() > ratio:
@@ -118,7 +118,7 @@ class Maze:
 
             mask = grid[y][x]
             candidates: list[tuple[int, int, int]] = []
-            for d in (N, S, E, W):
+            for d in (N, E, S, W):
                 if mask & d:
                     dx, dy = DELTA[d]
                     nx, ny = x + dx, y + dy
@@ -133,8 +133,43 @@ class Maze:
 
         return grid
 
-        
-            
+    def path_finding(self, grid: list[list[int]], entry_pos: tuple[int, int], exit_pos: tuple[int, int],) -> list[tuple[int, int]]:
+        height = len(grid)
+        width = len(grid[0]) if height else 0
+        if not (0 <= entry_pos[0] < width and 0 <= entry_pos[1] < height):
+            return []
+        if not (0 <= exit_pos[0] < width and 0 <= exit_pos[1] < height):
+            return []
+
+        queue: deque[tuple[int, int]] = deque([entry_pos])
+        came_from: dict[tuple[int, int], tuple[int, int] | None] = {entry_pos: None}
+
+        while queue:
+            x, y = queue.popleft()
+            if (x, y) == exit_pos:
+                break
+
+            mask = grid[y][x]
+            for d in (N, E, S, W):
+                dx, dy = DELTA[d]
+                nx, ny = x + dx, y + dy
+                nxt = (nx, ny)
+                if 0 <= nx < width and 0 <= ny < height and nxt not in came_from:
+                    if not (mask & d):
+                        came_from[nxt] = (x, y)
+                        queue.append(nxt)
+
+        if exit_pos not in came_from:
+            return []
+
+        path: list[tuple[int, int]] = []
+        cur: tuple[int, int] | None = exit_pos
+        while cur is not None:
+            path.append(cur)
+            cur = came_from[cur]
+        path.reverse()
+        return path
+
     def convert_mask_to_cells(self, grid: list[list[int]]) -> list[Cell]:
         cells: list[Cell] = []
         for y in range(self.height):

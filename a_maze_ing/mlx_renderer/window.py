@@ -1,5 +1,6 @@
 from mlx import Mlx
 from .image import Image
+from .textScaler import TextScaler
 from .color import Color
 from ..maze_system import Maze
 from ..maze_system import Cell
@@ -10,6 +11,8 @@ class Window:
     def __init__(self) -> None:
         self._parse()
         self._create_maze()
+        self._find_path()
+        self._generate_color_palettes()
 
         self.width, self.height = self._get_window_size()
         self.title: str = "a-maze-ing"
@@ -19,11 +22,14 @@ class Window:
         self._render_image: object = None
         self._state: dict[str, object] = {}
         self._is_dirty: bool = True
+        self._show_path: bool = False
 
         self._initialize_mlx()
         self._create_window()
         self._install_hooks()
         self._create_render_image()
+
+        self._text_scaler: TextScaler = TextScaler()
 
     def _initialize_mlx(self) -> None:
         self.mlx = Mlx()
@@ -39,12 +45,81 @@ class Window:
         if not self.win_ptr:
             raise RuntimeError("Failed to create a MLX window")
 
+    def _generate_color_palettes(self):
+        self._palettes: list[dict[str, int]] = [
+            {
+                "bg": 0x1f1c1f,
+                "floor": 0x1c1940,
+                "wall": 0x181661,
+                "blocked": 0x151482,
+                "entry": 0x1211a2,
+                "exit": 0x0e0ec3,
+                "path": 0x0b0be4,
+            },
+            {
+                "bg": 0x1C1F1D,
+                "floor": 0x194022,
+                "wall": 0x16612B,
+                "blocked": 0x148235,
+                "entry": 0x11A240,
+                "exit": 0x0EC34C,
+                "path": 0x0BE459,
+            },
+            {
+                "bg": 0x1F1D1C,
+                "floor": 0x402219,
+                "wall": 0x612B16,
+                "blocked": 0x823514,
+                "entry": 0xA24011,
+                "exit": 0xC34C0E,
+                "path": 0xE4590B,
+            },
+            {
+                "bg": 0x1F1C1E,
+                "floor": 0x401938,
+                "wall": 0x611652,
+                "blocked": 0x82146E,
+                "entry": 0xA2118A,
+                "exit": 0xC30EA6,
+                "path": 0xE40BC2,
+            },
+            {
+                "bg": 0x1C1C1C,
+                "floor": 0x363636,
+                "wall": 0x525252,
+                "blocked": 0x707070,
+                "entry": 0x929292,
+                "exit": 0xB8B8B8,
+                "path": 0xDFDFDF,
+            },
+        ]
+        self._palette_idx: int = 0
+
+    def cycle_palettes(self):
+        self._palette_idx = (self._palette_idx + 1) % len(self._palettes)
+        self._is_dirty = True
+
     @staticmethod
     def _on_key(keycode: int, state: dict[str, object]) -> int:
         m: Mlx = state["mlx"]
         mlx_ptr = state["mlx_ptr"]
+        window = state["window"]
+        # escape
         if keycode == 65307:
             m.mlx_loop_exit(mlx_ptr)
+        # num 1
+        if keycode == 49:
+            window._create_maze()
+            window._find_path()
+        # num 2
+        if keycode == 50:
+            window._show_path = not window._show_path
+            window._is_dirty = True
+        if keycode == 51:
+            window.cycle_palettes()
+        if keycode == 52:
+            window._on_close(state)
+
         return 0
 
     @staticmethod
@@ -59,6 +134,7 @@ class Window:
             "mlx": self.mlx,
             "mlx_ptr": self.mlx_ptr,
             "win_ptr": self.win_ptr,
+            "window": self,
         }
         return state
 
@@ -93,9 +169,11 @@ class Window:
             exit(1)
         self._is_dirty = True
 
+    def _find_path(self):
+        self._path = self.maze.path_finding(self.grid, self._config["ENTRY"], self._config["EXIT"])
 
     def _get_window_size(self):
-        padd_x, padd_y = 32, 32
+        padd_x, padd_y = 128, 128
         return (self._config["WIDTH"] * self._config["CELL_WIDTH"] + padd_x, self._config["HEIGHT"] * self._config["CELL_HEIGHT"] + padd_y)
 
     def _parse(self):
@@ -105,18 +183,30 @@ class Window:
         self._render_image.put_rect(0, 0, self.width, self.height, color)
 
     def _build_scene(self):
-        self._clear(0x000000)
+        self._clear(self._palettes[self._palette_idx]["bg"])
         self.draw_maze()
+        self.draw_path()
+
+        hud = "1. regen   2. path   3. colors   4. quit"
+        self._text_scaler.draw_scaled(
+            self._render_image,
+            hud,
+            dst_x=12,
+            dst_y=self.height - 64,
+            color=self._palettes[self._palette_idx]["path"],
+            scale=3,
+        )
 
     def _render_frame(self, state: dict[str, object]) -> int:
         m: Mlx = state["mlx"]
         mlx_ptr: object = state["mlx_ptr"]
         win_ptr: object = state["win_ptr"]
     
-        if self._is_dirty:
-            self._build_scene()
-            self._is_dirty = False
+        if not self._is_dirty:
+            return 0
 
+        self._build_scene()
+        self._is_dirty = False
         m.mlx_put_image_to_window(mlx_ptr, win_ptr, self._render_image.get_image(), 0, 0)
         return 0
 
@@ -124,18 +214,20 @@ class Window:
         tile_w, tile_h = self._config["CELL_WIDTH"], self._config["CELL_HEIGHT"]
         entry_pos = self._config["ENTRY"]
         exit_pos = self._config["EXIT"]
-        wall_t = max(2, tile_w // 14)
-        wall_color: int = 0xFF0000FF
-        floor_color: int = 0xFF141418
-        pattern_color: int = 0xABAED1F
-        entry_color: int = 0xFFFFFF
-        exit_color: int = 0x00FF00
+        wall_t = max(2, tile_w // 32)
+        palette: dict[str, int] = self._palettes[self._palette_idx]
+        wall_color: int = palette["wall"]
+        floor_color: int = palette["floor"]
+        pattern_color: int = palette["blocked"]
+        entry_color: int = palette["entry"]
+        exit_color: int = palette["exit"]
 
         maze_w = self.maze.width * tile_w
         maze_h = self.maze.height * tile_h
 
+        pad_y = 32
         offset_x = max(0, (self.width - maze_w) // 2)
-        offset_y = max(0, (self.height - maze_h) // 2)
+        offset_y = max(0, (self.height - maze_h) // 2) - pad_y
 
         for y in range(self.maze.height):
             py0 = offset_y + y * tile_h
@@ -181,6 +273,25 @@ class Window:
                 # bx = px0 + (tile_w - box_w) // 2 
                 # by = py0 + (tile_h - box_h) // 2
                 # self._render_image.put_rect(bx, by, bx + box_w, by + box_h, 0x00F4FF)
+
+    def draw_path(self):
+        if not self._path or not self.maze or not self._show_path:
+            return
+        tile_w, tile_h = self._config["CELL_WIDTH"], self._config["CELL_HEIGHT"]
+        maze_w, maze_h = self.maze.width * tile_w, self.maze.height * tile_h
+        offset_x = max(0, (self.width - maze_w) // 2)
+        offset_y = max(0, (self.height - maze_h) // 2) - 32
+        box_w = max(4, tile_w // 2)
+        box_h = max(4, tile_h // 2)
+        palette: dict[str, int] = self._palettes[self._palette_idx]
+        path_color: int = palette["path"]
+        for x, y in self._path[1:-1]:
+            px0 = offset_x + x * tile_w
+            py0 = offset_y + y * tile_h
+            bx = px0 + (tile_w - box_w) // 2
+            by = py0 + (tile_h - box_h) // 2
+            self._render_image.put_rect(bx, by, bx + box_w, by + box_h, path_color)
+
 
 
     def loop(self) -> None:
