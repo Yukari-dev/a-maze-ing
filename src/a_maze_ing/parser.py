@@ -40,15 +40,15 @@ class Parser:
     @staticmethod
     def make_template() -> Config:
         options: dict[str, tuple[Callable[[str], Any], Any]] = {
-            "width": (ConfigMethods.config_int, 20),
-            "height": (ConfigMethods.config_int, 15),
-            "cell_width": (ConfigMethods.config_int, 64),
-            "cell_height": (ConfigMethods.config_int, 64),
-            "entry": (ConfigMethods.config_coords, (0, 0)),
-            "exit": (ConfigMethods.config_coords, (19, 14)),
-            "output_file": (ConfigMethods.config_str, "maze.txt"),
-            "perfect": (ConfigMethods.config_bool, False),
-            "seed": (ConfigMethods.config_int, 42),
+            "WIDTH": (ConfigMethods.config_int, 20),
+            "HEIGHT": (ConfigMethods.config_int, 15),
+            "CELL_WIDTH": (ConfigMethods.config_int, 64),
+            "CELL_HEIGHT": (ConfigMethods.config_int, 64),
+            "ENTRY": (ConfigMethods.config_coords, (0, 0)),
+            "EXIT": (ConfigMethods.config_coords, (19,14)),
+            "OUTPUT_FILE": (ConfigMethods.config_str, "maze.txt"),
+            "PERFECT": (ConfigMethods.config_bool, False),
+            "SEED": (ConfigMethods.config_int, 42)
         }
         return Config(options)
 
@@ -69,15 +69,14 @@ class Parser:
                     if len(args) != 2:
                         print(f"Syntax error in config file {file.name}: expected syntax: <key>=<value>", file=sys.stderr)
                         exit(1)
-                    name, arg = args
+                    name, arg = args[0].strip(), args[1].strip()
                     if name == "" or arg == "":
                         print(f"Syntax error in config file {file.name}: expected syntax: <key>=<value>", file=sys.stderr)
                         exit(1)
-                    lowered = name.lower()
-                    if lowered in config._options.keys():
-                        func = config[lowered][0]
+                    if name in config._options.keys():
+                        func = config[name][0]
                         try:
-                            config._options[lowered] = (func, config[lowered][0](arg))
+                            config._options[name] = (func, config[name][0](arg))
                         except Exception:
                             print(f"Invalid value for '{name}' in config file {file.name}: '{arg}'", file=sys.stderr)
                             exit(1)

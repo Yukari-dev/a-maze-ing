@@ -64,12 +64,60 @@ def path_find(grid: Grid, entry: tuple[int, int], exit: tuple[int, int]) -> list
 		if walk():
 			break
 
-	ret = []
-	selected: tuple[int, int] = exit
+	ret = [exit]
+	selected = exit
 	while selected != entry:
 		if came_from[selected] != (-1, -1):
-			ret.append(came_from[selected])
 			selected = came_from[selected]
-	ret.append(entry)
+			ret.append(came_from[selected])
+	ret.reverse()
+	return ret
+
+
+import math
+def path_find_dijkstra(grid: Grid, entry: tuple[int, int], exit: tuple[int, int]) -> list[tuple[int, int]]:
+	values = {(x, y): (math.inf, (-1, -1)) for x in range(grid.width) for y in range(grid.height)}
+	values[entry] = (0, (-1, -1))
+	queue = [entry]
+
+	def is_valid(x: int, y: int):
+		return 0 <= x < grid.width and 0 <= y < grid.height
+	
+	def walk():
+		v = math.inf
+		idx = -1
+		for i, q in enumerate(queue):
+			if values[q][0] < v:
+				v = values[q][0]
+				idx = i
+		x, y = queue.pop(idx)
+
+		walls = grid[x, y].walls
+		neighbors = []
+		if not walls & 1 and is_valid(x, y - 1):
+			neighbors.append((x, y - 1))
+		if not walls & 2 and is_valid(x + 1, y):
+			neighbors.append((x + 1, y))
+		if not walls & 4 and is_valid(x, y + 1):
+			neighbors.append((x, y + 1))
+		if not walls & 8 and is_valid(x - 1, y):
+			neighbors.append((x - 1, y))
+		if not neighbors:
+			return
+		for n in neighbors:
+			if v + 1 < values[n][0]:
+				queue.append(n)
+				values[n] = (v + 1, (x, y))
+
+	while queue:
+		walk()
+  
+	if values[exit][0] == math.inf:
+		return []
+	ret = [exit]
+	selected = exit
+	while selected != entry:
+		selected = values[selected][1]
+		ret.append(values[selected][1])
 	ret.reverse()
 	return ret
