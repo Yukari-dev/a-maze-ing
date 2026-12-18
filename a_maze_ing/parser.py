@@ -2,9 +2,10 @@ from collections.abc import Callable
 from typing import Any
 import sys
 
+
 class ConfigMethods:
     @staticmethod
-    def config_int(arg:str) -> int:
+    def config_int(arg: str) -> int:
         return int(arg)
 
     @staticmethod
@@ -45,10 +46,10 @@ class Parser:
             "CELL_WIDTH": (ConfigMethods.config_int, 64),
             "CELL_HEIGHT": (ConfigMethods.config_int, 64),
             "ENTRY": (ConfigMethods.config_coords, (0, 0)),
-            "EXIT": (ConfigMethods.config_coords, (19,14)),
+            "EXIT": (ConfigMethods.config_coords, (19, 14)),
             "OUTPUT_FILE": (ConfigMethods.config_str, "maze.txt"),
             "PERFECT": (ConfigMethods.config_bool, False),
-            "SEED": (ConfigMethods.config_int, 42)
+            "SEED": (ConfigMethods.config_int, None)
         }
         return Config(options)
 
@@ -61,29 +62,35 @@ class Parser:
         config = Parser.make_template()
         try:
             with open(file_name) as file:
-                lines = [line.strip() for line in file.read().splitlines() if line.strip()]
+                lines = [line.strip() for line in file.read().splitlines()
+                         if line.strip()]
                 for line in lines:
                     if line[0] == "#":
                         continue
                     args = line.split("=")
                     if len(args) != 2:
-                        print(f"Syntax error in config file {file.name}: expected syntax: <key>=<value>", file=sys.stderr)
+                        print(f"Syntax error in config file {file.name}: \
+expected syntax: <key>=<value>", file=sys.stderr)
                         exit(1)
-                    name, arg = args[0].strip(), args[1].strip()
+                    name, arg = args
                     if name == "" or arg == "":
-                        print(f"Syntax error in config file {file.name}: expected syntax: <key>=<value>", file=sys.stderr)
+                        print(f"Syntax error in config file {file.name}: \
+expected syntax: <key>=<value>", file=sys.stderr)
                         exit(1)
                     if name in config._options.keys():
                         func = config[name][0]
                         try:
-                            config._options[name] = (func, config[name][0](arg))
+                            config._options[name] =\
+                                (func, config[name][0](arg))
                         except Exception:
-                            print(f"Invalid value for '{name}' in config file {file.name}: '{arg}'", file=sys.stderr)
+                            print(f"Invalid value for '{name}' in config file \
+{file.name}: '{arg}'", file=sys.stderr)
                             exit(1)
                     else:
-                        print(f"Invalid key in config file {file.name}: '{name}'", file=sys.stderr)
+                        print(f"Invalid key in config file {file.name}: \
+'{name}'", file=sys.stderr)
                         exit(1)
-                return Config({ k: v[1] for k, v in config._options.items() })
+                return Config({k: v[1] for k, v in config._options.items()})
 
         except FileNotFoundError as e:
             print(f"Config error: {e}")
