@@ -2,6 +2,7 @@ import random
 import math
 from collections import deque
 from .cell import Cell
+from ..parser import Config
 
 N, E, S, W = 1, 2, 4, 8
 OPPOSITE = {N: S, S: N, E: W, W: E}
@@ -22,10 +23,11 @@ PATTERN_42 = [
 
 
 class Maze:
-    def __init__(self, width: int, height: int, seed: int) -> None:
-        self.width = width
-        self.height = height
-        self.seed = seed
+    def __init__(self, config: Config) -> None:
+        self._config = config
+        self.width = config["WIDTH"]
+        self.height = config["HEIGHT"]
+        self.seed = config["SEED"]
         self.blocked: set[tuple[int, int]] = set()
 
     def _compute_blocked(self) -> set[tuple[int, int]]:
@@ -38,10 +40,16 @@ class Maze:
         x_off = (self.width - pw) // 2
         y_off = (self.height - ph) // 2
         blocked: set[tuple[int, int]] = set()
+        s = self._config["ENTRY"]
+        e = self._config["EXIT"]
         for py in range(ph):
             for px in range(pw):
+                cell = (x_off + px, y_off + py)
                 if PATTERN_42[py][px]:
-                    blocked.add((x_off + px, y_off + py))
+                    if cell in (s, e):
+                        print(f"entry/exit point inside 42 pattern in config file {self._config.name}")
+                        exit(1)
+                    blocked.add(cell)
         return blocked
 
     def _in_bounds(self, pos: tuple[int, int], dims: tuple[int, int]) -> bool:
@@ -65,9 +73,9 @@ class Maze:
         grid: list[list[int]] = [[
                 N | E | S | W for _ in range(self.width)
             ] for _ in range(self.height)]
-        visited: list[list[bool]] = [
-            [False for _ in range(self.width)
-             ] for _ in range(self.height)]
+        visited: list[list[bool]] = [[
+                False for _ in range(self.width)
+            ] for _ in range(self.height)]
 
         self.blocked = self._compute_blocked()
         for (bx, by) in self.blocked:

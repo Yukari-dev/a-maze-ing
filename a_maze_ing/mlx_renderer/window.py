@@ -156,16 +156,14 @@ class Window:
         }
 
     def _create_maze(self) -> None:
-        grid_w = self._config["WIDTH"]
-        grid_h = self._config["HEIGHT"]
-        self.maze = Maze(grid_w, grid_h, self._config["SEED"])
+        self.maze = Maze(self._config)
         self.grid = self.maze.create_perfect_maze()
         if not self._config["PERFECT"]:
             self.maze.create_imperfect_maze(self.grid)
         self._cells = self.maze.convert_mask_to_cells(self.grid)
         if not self.maze.check_entry_and_exit(self._config["ENTRY"],
                                               self._config["EXIT"]):
-            print(f"ENTRY/EXIT ARE NOT CORRECTLY PLACED IN {sys.argv[1]}")
+            print(f"entry/exit are not within maze bounds in config file {sys.argv[1]}")
             exit(1)
         self._is_dirty = True
 

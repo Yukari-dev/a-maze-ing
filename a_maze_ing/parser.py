@@ -29,9 +29,11 @@ class ConfigMethods:
 
 class Config:
     _options: dict[str, Any]
+    name: str
 
-    def __init__(self, options: dict[str, Any]) -> None:
+    def __init__(self, options: dict[str, Any], name: str) -> None:
         self._options = options
+        self.name = name
 
     def __getitem__(self, key: str) -> Any:
         return self._options[key]
@@ -51,7 +53,7 @@ class Parser:
             "PERFECT": (ConfigMethods.config_bool, False),
             "SEED": (ConfigMethods.config_int, None)
         }
-        return Config(options)
+        return Config(options, "config.txt")
 
     @staticmethod
     def parse() -> Config:
@@ -90,7 +92,8 @@ expected syntax: <key>=<value>", file=sys.stderr)
                         print(f"Invalid key in config file {file.name}: \
 '{name}'", file=sys.stderr)
                         exit(1)
-                return Config({k: v[1] for k, v in config._options.items()})
+                return Config({k: v[1] for k, v in config._options.items()},
+                              sys.argv[1])
 
         except FileNotFoundError as e:
             print(f"Config error: {e}")
