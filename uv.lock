@@ -1,0 +1,22 @@
+version = 1
+revision = 5
+requires-python = ">=3.15"
+
+[[package]]
+name = "a-maze-ing"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "mlx" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "mlx", path = "dist/mlx-2.2-py3-none-any.whl" }]
+
+[[package]]
+name = "mlx"
+version = "2.2"
+source = { path = "dist/mlx-2.2-py3-none-any.whl" }
+wheels = [
+    { filename = "mlx-2.2-py3-none-any.whl", hash = "sha256:7a1a44b50b6295f574522ba1a1e589632c6299d193dec57c951e8fdfb3337195" },
+]
