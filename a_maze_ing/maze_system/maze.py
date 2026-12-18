@@ -100,7 +100,7 @@ class Maze:
                 stack.pop()
         return grid
 
-    def create_imperfect_maze(self, grid: list[list[int]], ratio: float = 1.0) -> list[list[int]]:
+    def create_imperfect_maze(self, grid: list[list[int]], ratio: float = 0.4) -> list[list[int]]:
         rng = random.Random(self.seed)
         blocked = self.blocked
 

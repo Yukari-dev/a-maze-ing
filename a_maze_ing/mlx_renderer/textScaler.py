@@ -1,6 +1,7 @@
 from .image import Image
+import typing
 
-FONT_5X7: dict[str, tuple[int, ...]] = {
+FONT_5X7: dict[str, typing.Any] = {
     "0": (0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110),
     "1": (0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110),
     "2": (0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111),

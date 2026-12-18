@@ -4,14 +4,17 @@ from .textScaler import TextScaler
 from .color import Color
 from ..maze_system import Maze
 from ..maze_system import Cell
+from ..output import OutputFile
 from ..parser import *
 
 
 class Window:
     def __init__(self) -> None:
         self._parse()
-        self._create_maze()
-        self._find_path()
+
+        self._output: OutputFile = OutputFile(self._config["OUTPUT_FILE"])
+
+        self._generate_maze()
         self._generate_color_palettes()
 
         self.width, self.height = self._get_window_size()
@@ -99,6 +102,11 @@ class Window:
         self._palette_idx = (self._palette_idx + 1) % len(self._palettes)
         self._is_dirty = True
 
+    def _generate_maze(self):
+        self._create_maze()
+        self._find_path()
+        self._output_maze()
+
     @staticmethod
     def _on_key(keycode: int, state: dict[str, object]) -> int:
         m: Mlx = state["mlx"]
@@ -107,8 +115,7 @@ class Window:
         if keycode == 65307:
             m.mlx_loop_exit(mlx_ptr)
         if keycode == 49:
-            window._create_maze()
-            window._find_path()
+            window._generate_maze()
         if keycode == 50:
             window._show_path = not window._show_path
             window._is_dirty = True
@@ -167,8 +174,10 @@ class Window:
         self._is_dirty = True
 
     def _find_path(self):
-        # self._path = self.maze.path_finding(self.grid, self._config["ENTRY"], self._config["EXIT"])
         self._path = self.maze.path_find_dijkstra(self.grid, self._config["ENTRY"], self._config["EXIT"])
+
+    def _output_maze(self):
+        self._output.output_maze(self.grid, self._config["ENTRY"], self._config["EXIT"], self._path)
 
     def _get_window_size(self):
         padd_x, padd_y = 128, 128
@@ -265,12 +274,6 @@ class Window:
                     self._render_image.put_rect(
                         px0 + tile_w - wall_t, py0, px0 + tile_w, py0 + tile_h, wall_color
                     )
-
-                # box_w = max(4, tile_w // 2)
-                # box_h = max(4, tile_h // 2)
-                # bx = px0 + (tile_w - box_w) // 2 
-                # by = py0 + (tile_h - box_h) // 2
-                # self._render_image.put_rect(bx, by, bx + box_w, by + box_h, 0x00F4FF)
 
     def draw_path(self):
         if not self._path or not self.maze or not self._show_path:
