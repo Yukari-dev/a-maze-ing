@@ -294,17 +294,24 @@ class Window:
         maze_w, maze_h = self.maze.width * tile_w, self.maze.height * tile_h
         offset_x = max(0, (self.width - maze_w) // 2)
         offset_y = max(0, (self.height - maze_h) // 2) - 32
-        box_w = max(4, tile_w // 2)
-        box_h = max(4, tile_h // 2)
+        box_w = max(1, tile_w // 32)
+        box_h = max(1, tile_h // 32)
         palette: dict[str, int] = self._palettes[self._palette_idx]
         path_color: int = palette["path"]
-        for x, y in self._path[1:-1]:
-            px0 = offset_x + x * tile_w
-            py0 = offset_y + y * tile_h
-            bx = px0 + (tile_w - box_w) // 2
-            by = py0 + (tile_h - box_h) // 2
-            self._render_image.put_rect(bx, by, bx + box_w, by + box_h,
-                                        path_color)
+        for idx, (x0, y0) in enumerate(self._path):
+            if idx + 1 >= len(self._path):
+                continue
+            next_idx = (idx + 1)
+            x1, y1 = self._path[next_idx]
+            px0 = offset_x + x0 * tile_w
+            py0 = offset_y + y0 * tile_h
+            px1 = offset_x + x1 * tile_w
+            py1 = offset_y + y1 * tile_h
+            bx0 = px0 + (tile_w - box_w) // 2
+            by0 = py0 + (tile_h - box_h) // 2
+            bx1 = px1 + (tile_w - box_w) // 2
+            by1 = py1 + (tile_h - box_h) // 2
+            self._render_image.put_line(bx0, by0, bx1, by1, path_color)
 
     def loop(self) -> None:
         if self.mlx and self.mlx_ptr:
