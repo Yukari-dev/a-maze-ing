@@ -52,6 +52,16 @@ class Maze:
     def _open_dirs(mask: int) -> list[int]:
         return [d for d in (N, E, S, W) if not (mask & d)]
 
+    @staticmethod
+    def check_wall(grid: list[list[int]], pos: tuple[int, int], direction: tuple[int, int]) -> bool:
+        x, y = pos
+        for d in (N, E, S, W):
+            mask = grid[y][x]
+            delta = DELTA[d]
+            if mask & d and delta == direction:
+                return True
+        return False
+
     def check_entry_and_exit(self, entry_pos: tuple[int, int], exit_pos: tuple[int, int]) -> bool:
         dims = (self.width, self.height)
         return self._in_bounds(entry_pos, dims) and self._in_bounds(exit_pos, dims)

@@ -13,6 +13,7 @@ class Window:
         self._parse()
 
         self._output: OutputFile = OutputFile(self._config["OUTPUT_FILE"])
+        self._player_pos: tuple[int, int] = self._config["ENTRY"]
 
         self._generate_maze()
         self._generate_color_palettes()
@@ -123,6 +124,14 @@ class Window:
             window.cycle_palettes()
         if keycode == 52:
             window._on_close(state)
+        if keycode == 119:
+            window._player_movement((0, -1))
+        if keycode == 115:
+            window._player_movement((0, 1))
+        if keycode == 100:
+            window._player_movement((1, 0))
+        if keycode == 97:
+            window._player_movement((-1, 0))
 
         return 0
 
@@ -174,7 +183,7 @@ class Window:
         self._is_dirty = True
 
     def _find_path(self):
-        self._path = self.maze.path_find_dijkstra(self.grid, self._config["ENTRY"], self._config["EXIT"])
+        self._path = self.maze.path_find_dijkstra(self.grid, self._player_pos, self._config["EXIT"])
 
     def _output_maze(self):
         self._output.output_maze(self.grid, self._config["ENTRY"], self._config["EXIT"], self._path)
@@ -185,6 +194,20 @@ class Window:
 
     def _parse(self):
         self._config: Config = Parser.parse()
+        
+    def _player_movement(self, delta: tuple[int, int]):
+        x, y = self._player_pos
+        dx, dy = delta
+        nx, ny = x + dx, y + dy
+        if not (0 <= x < self.maze.width and 0 <= y < self.maze.height):
+            return
+        if not (0 <= nx < self.maze.width and 0 <= ny < self.maze.height):
+            return
+        if self.maze.check_wall(self.grid, self._player_pos, delta):
+            return False
+        self._player_pos = (nx, ny)
+        self._is_dirty = True
+        self._find_path()
 
     def _clear(self, color: int) -> None:
         self._render_image.put_rect(0, 0, self.width, self.height, color)
@@ -193,6 +216,7 @@ class Window:
         self._clear(self._palettes[self._palette_idx]["bg"])
         self.draw_maze()
         self.draw_path()
+        self.draw_player()
 
         hud = "1. regen   2. path   3. colors   4. quit"
         self._text_scaler.draw_scaled(
@@ -216,6 +240,24 @@ class Window:
         self._is_dirty = False
         m.mlx_put_image_to_window(mlx_ptr, win_ptr, self._render_image.get_image(), 0, 0)
         return 0
+
+    def draw_player(self) -> None:
+        tile_w, tile_h = self._config["CELL_WIDTH"], self._config["CELL_HEIGHT"]
+
+        maze_w = self.maze.width * tile_w
+        maze_h = self.maze.height * tile_h
+
+        pad_y = 32
+        offset_x = max(0, (self.width - maze_w) // 2)
+        offset_y = max(0, (self.height - maze_h) // 2) - pad_y
+
+        x, y = self._player_pos
+        px = offset_x + x * tile_w
+        py = offset_y + y * tile_h
+        size = 15;
+        cx = px + (tile_w - size) // 2
+        cy = py + (tile_h - size) // 2
+        self._render_image.put_rect(cx, cy, cx + size, cy + size, 0xFFFFFF)
 
     def draw_maze(self) -> None:
         tile_w, tile_h = self._config["CELL_WIDTH"], self._config["CELL_HEIGHT"]
@@ -282,16 +324,24 @@ class Window:
         maze_w, maze_h = self.maze.width * tile_w, self.maze.height * tile_h
         offset_x = max(0, (self.width - maze_w) // 2)
         offset_y = max(0, (self.height - maze_h) // 2) - 32
-        box_w = max(4, tile_w // 2)
-        box_h = max(4, tile_h // 2)
+        box_w = max(1, tile_w // 32)
+        box_h = max(1, tile_h // 32)
         palette: dict[str, int] = self._palettes[self._palette_idx]
         path_color: int = palette["path"]
-        for x, y in self._path[1:-1]:
-            px0 = offset_x + x * tile_w
-            py0 = offset_y + y * tile_h
-            bx = px0 + (tile_w - box_w) // 2
-            by = py0 + (tile_h - box_h) // 2
-            self._render_image.put_rect(bx, by, bx + box_w, by + box_h, path_color)
+        for idx, (x0, y0) in enumerate(self._path):
+            if idx + 1 >= len(self._path):
+                continue
+            next_idx = (idx + 1)
+            x1, y1 = self._path[next_idx]
+            px0 = offset_x + x0 * tile_w
+            py0 = offset_y + y0 * tile_h
+            px1 = offset_x + x1 * tile_w
+            py1 = offset_y + y1 * tile_h
+            bx0 = px0 + (tile_w - box_w) // 2
+            by0 = py0 + (tile_h - box_h) // 2
+            bx1 = px1 + (tile_w - box_w) // 2
+            by1 = py1 + (tile_h - box_h) // 2
+            self._render_image.put_line(bx0, by0, bx1, by1, path_color)
 
     def loop(self) -> None:
         if self.mlx and self.mlx_ptr:
