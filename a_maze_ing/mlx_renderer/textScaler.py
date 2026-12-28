@@ -47,5 +47,7 @@ class TextScaler:
                 for col_idx in range(5):
                     if row_bits & (1 << (4 - col_idx)):
                         px = cursor_x + col_idx * scale
-                        target_img.put_rect(px, py, px + scale, py + scale, color)
+                        target_img.put_rect(
+                            px, py, px + scale, py + scale, color
+                        )
             cursor_x += advance

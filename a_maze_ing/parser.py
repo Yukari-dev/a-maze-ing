@@ -45,8 +45,6 @@ class Parser:
         options: dict[str, tuple[Callable[[str], Any], Any]] = {
             "WIDTH": (ConfigMethods.config_int, 20),
             "HEIGHT": (ConfigMethods.config_int, 15),
-            "CELL_WIDTH": (ConfigMethods.config_int, 32),
-            "CELL_HEIGHT": (ConfigMethods.config_int, 32),
             "ENTRY": (ConfigMethods.config_coords, (0, 0)),
             "EXIT": (ConfigMethods.config_coords, None),
             "OUTPUT_FILE": (ConfigMethods.config_str, "maze.txt"),
