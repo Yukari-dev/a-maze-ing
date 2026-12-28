@@ -3,7 +3,9 @@ class OutputFile:
     def __init__(self, file_name: str) -> None:
         self.file_name = file_name
 
-    def output_maze(self, grid: list[list[int]], entry_pos: tuple[int, int], exit_pos: tuple[int, int], path: list[tuple[int, int]]) -> None:
+    def output_maze(self, grid: list[list[int]], entry_pos: tuple[int, int],
+                    exit_pos: tuple[int, int],
+                    path: list[tuple[int, int]]) -> None:
         with open(self.file_name, mode="w") as file:
             for y in range(len(grid)):
                 for x in range(len(grid[0])):

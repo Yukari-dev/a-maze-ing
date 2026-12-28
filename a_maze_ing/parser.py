@@ -2,9 +2,10 @@ from collections.abc import Callable
 from typing import Any
 import sys
 
+
 class ConfigMethods:
     @staticmethod
-    def config_int(arg:str) -> int:
+    def config_int(arg: str) -> int:
         return int(arg)
 
     @staticmethod
@@ -28,9 +29,11 @@ class ConfigMethods:
 
 class Config:
     _options: dict[str, Any]
+    name: str
 
-    def __init__(self, options: dict[str, Any]) -> None:
+    def __init__(self, options: dict[str, Any], name: str) -> None:
         self._options = options
+        self.name = name
 
     def __getitem__(self, key: str) -> Any:
         return self._options[key]
@@ -42,15 +45,15 @@ class Parser:
         options: dict[str, tuple[Callable[[str], Any], Any]] = {
             "WIDTH": (ConfigMethods.config_int, 20),
             "HEIGHT": (ConfigMethods.config_int, 15),
-            "CELL_WIDTH": (ConfigMethods.config_int, 64),
-            "CELL_HEIGHT": (ConfigMethods.config_int, 64),
+            "CELL_WIDTH": (ConfigMethods.config_int, 32),
+            "CELL_HEIGHT": (ConfigMethods.config_int, 32),
             "ENTRY": (ConfigMethods.config_coords, (0, 0)),
-            "EXIT": (ConfigMethods.config_coords, (19,14)),
+            "EXIT": (ConfigMethods.config_coords, None),
             "OUTPUT_FILE": (ConfigMethods.config_str, "maze.txt"),
             "PERFECT": (ConfigMethods.config_bool, False),
             "SEED": (ConfigMethods.config_int, None)
         }
-        return Config(options)
+        return Config(options, "config.txt")
 
     @staticmethod
     def parse() -> Config:
@@ -61,29 +64,40 @@ class Parser:
         config = Parser.make_template()
         try:
             with open(file_name) as file:
-                lines = [line.strip() for line in file.read().splitlines() if line.strip()]
+                lines = [line.strip() for line in file.read().splitlines()
+                         if line.strip()]
                 for line in lines:
                     if line[0] == "#":
                         continue
                     args = line.split("=")
                     if len(args) != 2:
-                        print(f"Syntax error in config file {file.name}: expected syntax: <key>=<value>", file=sys.stderr)
+                        print(f"Syntax error in config file {file.name}: \
+expected syntax: <key>=<value>", file=sys.stderr)
                         exit(1)
                     name, arg = args
                     if name == "" or arg == "":
-                        print(f"Syntax error in config file {file.name}: expected syntax: <key>=<value>", file=sys.stderr)
+                        print(f"Syntax error in config file {file.name}: \
+expected syntax: <key>=<value>", file=sys.stderr)
                         exit(1)
                     if name in config._options.keys():
                         func = config[name][0]
                         try:
-                            config._options[name] = (func, config[name][0](arg))
+                            config._options[name] =\
+                                (func, config[name][0](arg))
                         except Exception:
-                            print(f"Invalid value for '{name}' in config file {file.name}: '{arg}'", file=sys.stderr)
+                            print(f"Invalid value for '{name}' in config file \
+{file.name}: '{arg}'", file=sys.stderr)
                             exit(1)
                     else:
-                        print(f"Invalid key in config file {file.name}: '{name}'", file=sys.stderr)
+                        print(f"Invalid key in config file {file.name}: \
+'{name}'", file=sys.stderr)
                         exit(1)
-                return Config({ k: v[1] for k, v in config._options.items() })
+                conf = Config({k: v[1] for k, v in config._options.items()},
+                              sys.argv[1])
+                if conf["EXIT"] is None:
+                    conf._options["EXIT"] = (conf["WIDTH"] - 1,
+                                             conf["HEIGHT"] - 1)
+                return conf
 
         except FileNotFoundError as e:
             print(f"Config error: {e}")

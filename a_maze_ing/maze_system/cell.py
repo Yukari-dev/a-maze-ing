@@ -14,14 +14,15 @@ DIR_DELTA: dict[int, tuple[int, int]] = {
     W: (-1, 0),
 }
 
+
 class Cell:
     def __init__(self, x: int, y: int, mask: int):
         self.x: int = x
         self.y: int = y
         self.mask: int = mask
-        self.neighbors: list[int] = []
+        self.neighbors: list[tuple[int, int, int]] = []
 
-    def has_wall(self, direction):
+    def has_wall(self, direction: int) -> bool:
         return bool(self.mask & direction)
 
     @staticmethod

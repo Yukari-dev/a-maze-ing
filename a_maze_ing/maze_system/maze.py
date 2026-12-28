@@ -2,6 +2,7 @@ import random
 import math
 from collections import deque
 from .cell import Cell
+from ..parser import Config
 
 N, E, S, W = 1, 2, 4, 8
 OPPOSITE = {N: S, S: N, E: W, W: E}
@@ -20,12 +21,14 @@ PATTERN_42 = [
     [0, 0, 1, 0, 1, 1, 1]
 ]
 
+
 class Maze:
-    def __init__(self, width, height, seed: int):
-        self.width: int = width
-        self.height: int = height
-        self.seed: int = seed
-        self.blocked: set[tuple[int, int]] = ()
+    def __init__(self, config: Config) -> None:
+        self._config = config
+        self.width = config["WIDTH"]
+        self.height = config["HEIGHT"]
+        self.seed = config["SEED"]
+        self.blocked: set[tuple[int, int]] = set()
 
     def _compute_blocked(self) -> set[tuple[int, int]]:
         ph = len(PATTERN_42)
@@ -37,10 +40,17 @@ class Maze:
         x_off = (self.width - pw) // 2
         y_off = (self.height - ph) // 2
         blocked: set[tuple[int, int]] = set()
+        s = self._config["ENTRY"]
+        e = self._config["EXIT"]
         for py in range(ph):
             for px in range(pw):
+                cell = (x_off + px, y_off + py)
                 if PATTERN_42[py][px]:
-                    blocked.add((x_off + px, y_off + py))
+                    if cell in (s, e):
+                        print(f"entry/exit point inside 42 pattern in config \
+file {self._config.name}")
+                        exit(1)
+                    blocked.add(cell)
         return blocked
 
     def _in_bounds(self, pos: tuple[int, int], dims: tuple[int, int]) -> bool:
@@ -53,7 +63,8 @@ class Maze:
         return [d for d in (N, E, S, W) if not (mask & d)]
 
     @staticmethod
-    def check_wall(grid: list[list[int]], pos: tuple[int, int], direction: tuple[int, int]) -> bool:
+    def check_wall(grid: list[list[int]], pos: tuple[int, int],
+                   direction: tuple[int, int]) -> bool:
         x, y = pos
         for d in (N, E, S, W):
             mask = grid[y][x]
@@ -62,15 +73,21 @@ class Maze:
                 return True
         return False
 
-    def check_entry_and_exit(self, entry_pos: tuple[int, int], exit_pos: tuple[int, int]) -> bool:
+    def check_entry_and_exit(self, entry_pos: tuple[int, int],
+                             exit_pos: tuple[int, int]) -> bool:
         dims = (self.width, self.height)
-        return self._in_bounds(entry_pos, dims) and self._in_bounds(exit_pos, dims)
+        return self._in_bounds(entry_pos, dims) and\
+            self._in_bounds(exit_pos, dims)
 
     def create_perfect_maze(self) -> list[list[int]]:
         rng = random.Random(self.seed)
 
-        grid: list[list[int]] = [[N | E | S | W for _ in range(self.width)] for _ in range(self.height)]
-        visited: list[list[bool]] = [[False for _ in range(self.width)] for _ in range(self.height)]
+        grid: list[list[int]] = [[
+                N | E | S | W for _ in range(self.width)
+            ] for _ in range(self.height)]
+        visited: list[list[bool]] = [[
+                False for _ in range(self.width)
+            ] for _ in range(self.height)]
 
         self.blocked = self._compute_blocked()
         for (bx, by) in self.blocked:
@@ -86,31 +103,33 @@ class Maze:
                 break
 
         if start is None:
-            return grid 
+            return grid
 
-        start: tuple[int, int] = (0, 0)
+        start = (0, 0)
         visited[start[1]][start[0]] = True
-        stack:list[tuple[int, int]] = [start]
+        stack: list[tuple[int, int]] = [start]
 
         while stack:
             x, y = stack[-1]
             candidates: list[tuple[int, int, int]] = []
             for direction, (dx, dy) in DELTA.items():
                 nx, ny = x + dx, y + dy
-                if 0 <= nx < self.width and 0 <= ny < self.height and not visited[ny][nx]:
+                if 0 <= nx < self.width and 0 <= ny < self.height and not\
+                        visited[ny][nx]:
                     candidates.append((direction, nx, ny))
 
             if candidates:
                 direction, nx, ny = rng.choice(candidates)
                 grid[y][x] &= ~direction
-                grid[ny][nx] &= ~OPPOSITE[direction] 
+                grid[ny][nx] &= ~OPPOSITE[direction]
                 visited[ny][nx] = True
                 stack.append((nx, ny))
             else:
                 stack.pop()
         return grid
 
-    def create_imperfect_maze(self, grid: list[list[int]], ratio: float = 0.4) -> list[list[int]]:
+    def create_imperfect_maze(self, grid: list[list[int]], ratio: float = 0.4)\
+            -> list[list[int]]:
         rng = random.Random(self.seed)
         blocked = self.blocked
 
@@ -133,7 +152,8 @@ class Maze:
                 if mask & d:
                     dx, dy = DELTA[d]
                     nx, ny = x + dx, y + dy
-                    if 0 <= nx < self.width and 0 <= ny < self.height and (nx, ny) not in blocked:
+                    if 0 <= nx < self.width and 0 <= ny < self.height and\
+                            (nx, ny) not in blocked:
                         candidates.append((d, nx, ny))
             if not candidates:
                 continue
@@ -144,7 +164,8 @@ class Maze:
 
         return grid
 
-    def path_finding(self, grid: list[list[int]], entry_pos: tuple[int, int], exit_pos: tuple[int, int],) -> list[tuple[int, int]]:
+    def path_finding(self, grid: list[list[int]], entry_pos: tuple[int, int],
+                     exit_pos: tuple[int, int]) -> list[tuple[int, int]]:
         height = len(grid)
         width = len(grid[0]) if height else 0
         if not (0 <= entry_pos[0] < width and 0 <= entry_pos[1] < height):
@@ -153,7 +174,8 @@ class Maze:
             return []
 
         queue: deque[tuple[int, int]] = deque([entry_pos])
-        came_from: dict[tuple[int, int], tuple[int, int] | None] = {entry_pos: None}
+        came_from: dict[tuple[int, int], tuple[int, int] | None] =\
+            {entry_pos: None}
 
         while queue:
             x, y = queue.popleft()
@@ -165,7 +187,8 @@ class Maze:
                 dx, dy = DELTA[d]
                 nx, ny = x + dx, y + dy
                 nxt = (nx, ny)
-                if 0 <= nx < width and 0 <= ny < height and nxt not in came_from:
+                if 0 <= nx < width and 0 <= ny < height and\
+                        nxt not in came_from:
                     if not (mask & d):
                         came_from[nxt] = (x, y)
                         queue.append(nxt)
@@ -190,15 +213,20 @@ class Maze:
                 cells.append(cell)
         return cells
 
-    def path_find_dijkstra(self, grid: list[list[int]], entry: tuple[int, int], exit: tuple[int, int]) -> list[tuple[int, int]]:
-        values = {(x, y): (math.inf, (-1, -1)) for x in range(self.width) for y in range(self.height)}
+    def path_find_dijkstra(self, grid: list[list[int]],
+                           entry: tuple[int, int],
+                           exit: tuple[int, int]) -> list[tuple[int, int]]:
+        values = {
+            (x, y): (
+                math.inf, (-1, -1)
+                ) for x in range(self.width) for y in range(self.height)}
         values[entry] = (0, (-1, -1))
         queue = [entry]
 
-        def is_valid(x: int, y: int):
+        def is_valid(x: int, y: int) -> bool:
             return 0 <= x < self.width and 0 <= y < self.height
-        
-        def walk():
+
+        def walk() -> None:
             v = math.inf
             idx = -1
             for i, q in enumerate(queue):
@@ -212,7 +240,8 @@ class Maze:
             for d in (N, S, E, W):
                 dx, dy = DELTA[d]
                 nx, ny = x + dx, y + dy
-                if not (walls & d) and self._in_bounds((nx, ny), (self.width, self.height)):
+                if not (walls & d) and\
+                        self._in_bounds((nx, ny), (self.width, self.height)):
                     neighbors.append((nx, ny))
             if not neighbors:
                 return
@@ -223,8 +252,9 @@ class Maze:
 
         while queue:
             walk()
-      
-        if not self._in_bounds(entry, (self.width, self.height)) or not self._in_bounds(exit, (self.width, self.height)):
+
+        if not self._in_bounds(entry, (self.width, self.height)) or not\
+                self._in_bounds(exit, (self.width, self.height)):
             return []
         if values[exit][0] == math.inf:
             return []
