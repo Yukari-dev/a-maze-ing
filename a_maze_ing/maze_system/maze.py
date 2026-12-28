@@ -47,7 +47,8 @@ class Maze:
                 cell = (x_off + px, y_off + py)
                 if PATTERN_42[py][px]:
                     if cell in (s, e):
-                        print(f"entry/exit point inside 42 pattern in config file {self._config.name}")
+                        print(f"entry/exit point inside 42 pattern in config \
+file {self._config.name}")
                         exit(1)
                     blocked.add(cell)
         return blocked
@@ -60,6 +61,17 @@ class Maze:
     @staticmethod
     def _open_dirs(mask: int) -> list[int]:
         return [d for d in (N, E, S, W) if not (mask & d)]
+
+    @staticmethod
+    def check_wall(grid: list[list[int]], pos: tuple[int, int],
+                   direction: tuple[int, int]) -> bool:
+        x, y = pos
+        for d in (N, E, S, W):
+            mask = grid[y][x]
+            delta = DELTA[d]
+            if mask & d and delta == direction:
+                return True
+        return False
 
     def check_entry_and_exit(self, entry_pos: tuple[int, int],
                              exit_pos: tuple[int, int]) -> bool:

@@ -45,10 +45,10 @@ class Parser:
         options: dict[str, tuple[Callable[[str], Any], Any]] = {
             "WIDTH": (ConfigMethods.config_int, 20),
             "HEIGHT": (ConfigMethods.config_int, 15),
-            "CELL_WIDTH": (ConfigMethods.config_int, 64),
-            "CELL_HEIGHT": (ConfigMethods.config_int, 64),
+            "CELL_WIDTH": (ConfigMethods.config_int, 32),
+            "CELL_HEIGHT": (ConfigMethods.config_int, 32),
             "ENTRY": (ConfigMethods.config_coords, (0, 0)),
-            "EXIT": (ConfigMethods.config_coords, (19, 14)),
+            "EXIT": (ConfigMethods.config_coords, None),
             "OUTPUT_FILE": (ConfigMethods.config_str, "maze.txt"),
             "PERFECT": (ConfigMethods.config_bool, False),
             "SEED": (ConfigMethods.config_int, None)
@@ -92,8 +92,12 @@ expected syntax: <key>=<value>", file=sys.stderr)
                         print(f"Invalid key in config file {file.name}: \
 '{name}'", file=sys.stderr)
                         exit(1)
-                return Config({k: v[1] for k, v in config._options.items()},
+                conf = Config({k: v[1] for k, v in config._options.items()},
                               sys.argv[1])
+                if conf["EXIT"] is None:
+                    conf._options["EXIT"] = (conf["WIDTH"] - 1,
+                                             conf["HEIGHT"] - 1)
+                return conf
 
         except FileNotFoundError as e:
             print(f"Config error: {e}")

@@ -2,7 +2,7 @@ import sys
 from mlx import Mlx
 from typing import Any
 from .image import Image
-from .textScaler import TextScaler
+from .HUD import HUD
 from ..maze_system import Maze
 from ..output import OutputFile
 from ..parser import Parser
@@ -13,6 +13,10 @@ class Window:
         self._parse()
 
         self._output: OutputFile = OutputFile(self._config["OUTPUT_FILE"])
+        self._player_pos: tuple[int, int] = self._config["ENTRY"]
+        self._hud = HUD("1. regen   2. path   3. colors   4. quit", 3)
+        self._hud_padding_w = 12
+        self._hud_padding_h = 64
 
         self._generate_maze()
         self._generate_color_palettes()
@@ -32,8 +36,6 @@ class Window:
                                    self.mlx_ptr)
         self._create_window()
         self._install_hooks()
-
-        self._text_scaler: TextScaler = TextScaler()
 
     def _create_window(self) -> None:
         assert self.mlx is not None
@@ -120,6 +122,14 @@ class Window:
             window.cycle_palettes()
         if keycode == 52:
             window._on_close(state)
+        if keycode == 119:
+            window._player_movement((0, -1))
+        if keycode == 115:
+            window._player_movement((0, 1))
+        if keycode == 100:
+            window._player_movement((1, 0))
+        if keycode == 97:
+            window._player_movement((-1, 0))
 
         return 0
 
@@ -163,13 +173,14 @@ class Window:
         self._cells = self.maze.convert_mask_to_cells(self.grid)
         if not self.maze.check_entry_and_exit(self._config["ENTRY"],
                                               self._config["EXIT"]):
-            print(f"entry/exit are not within maze bounds in config file {sys.argv[1]}")
+            print(f"entry/exit are not within maze bounds in config file \
+{sys.argv[1]}")
             exit(1)
         self._is_dirty = True
 
     def _find_path(self) -> None:
         self._path = self.maze.path_find_dijkstra(self.grid,
-                                                  self._config["ENTRY"],
+                                                  self._player_pos,
                                                   self._config["EXIT"])
 
     def _output_maze(self) -> None:
@@ -178,11 +189,29 @@ class Window:
 
     def _get_window_size(self) -> tuple[Any, Any]:
         padd_x, padd_y = 128, 128
-        return (self._config["WIDTH"] * self._config["CELL_WIDTH"] + padd_x,
-                self._config["HEIGHT"] * self._config["CELL_HEIGHT"] + padd_y)
+        width = max(
+            self._config["WIDTH"] * self._config["CELL_WIDTH"] + padd_x,
+            self._hud.get_width() + (self._hud_padding_w * 2)
+        )
+        height = self._config["HEIGHT"] * self._config["CELL_HEIGHT"] + padd_y
+        return (width, height)
 
     def _parse(self) -> None:
         self._config = Parser.parse()
+
+    def _player_movement(self, delta: tuple[int, int]) -> None:
+        x, y = self._player_pos
+        dx, dy = delta
+        nx, ny = x + dx, y + dy
+        if not (0 <= x < self.maze.width and 0 <= y < self.maze.height):
+            return
+        if not (0 <= nx < self.maze.width and 0 <= ny < self.maze.height):
+            return
+        if self.maze.check_wall(self.grid, self._player_pos, delta):
+            return
+        self._player_pos = (nx, ny)
+        self._is_dirty = True
+        self._find_path()
 
     def _clear(self, color: int) -> None:
         self._render_image.put_rect(0, 0, self.width, self.height, color)
@@ -191,15 +220,12 @@ class Window:
         self._clear(self._palettes[self._palette_idx]["bg"])
         self.draw_maze()
         self.draw_path()
-
-        hud = "1. regen   2. path   3. colors   4. quit"
-        self._text_scaler.draw_scaled(
+        self.draw_player()
+        self._hud.draw_scaled(
             self._render_image,
-            hud,
-            dst_x=12,
-            dst_y=self.height - 64,
-            color=self._palettes[self._palette_idx]["path"],
-            scale=3,
+            dst_x=self._hud_padding_w,
+            dst_y=self.height - self._hud_padding_h,
+            color=self._palettes[self._palette_idx]["path"]
         )
 
     def _render_frame(self, state: dict[str, object]) -> int:
@@ -216,6 +242,26 @@ class Window:
         m.mlx_put_image_to_window(mlx_ptr, win_ptr,
                                   self._render_image.get_image(), 0, 0)
         return 0
+
+    def draw_player(self) -> None:
+        tile_w = self._config["CELL_WIDTH"]
+        tile_h = self._config["CELL_HEIGHT"]
+
+        maze_w = self.maze.width * tile_w
+        maze_h = self.maze.height * tile_h
+
+        pad_y = 32
+        offset_x = max(0, (self.width - maze_w) // 2)
+        offset_y = max(0, (self.height - maze_h) // 2) - pad_y
+
+        x, y = self._player_pos
+        px = offset_x + x * tile_w
+        py = offset_y + y * tile_h
+        box_w = max(4, tile_w // 2)
+        box_h = max(4, tile_h // 2)
+        cx = px + (tile_w - box_w) // 2
+        cy = py + (tile_h - box_h) // 2
+        self._render_image.put_rect(cx, cy, cx + box_w, cy + box_h, 0xFFFFFF)
 
     def draw_maze(self) -> None:
         tile_w = self._config["CELL_WIDTH"]
