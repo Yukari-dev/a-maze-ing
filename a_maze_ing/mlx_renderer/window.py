@@ -181,11 +181,10 @@ class Window:
         self.grid = self.maze.create_perfect_maze()
         if not self._config["PERFECT"]:
             self.maze.create_imperfect_maze(self.grid)
-        self._cells = self.maze.convert_mask_to_cells(self.grid)
         if not self.maze.check_entry_and_exit(self._config["ENTRY"],
                                               self._config["EXIT"]):
             print(f"entry/exit are not within maze bounds in config file \
-{sys.argv[1]}")
+                {sys.argv[1]}")
             exit(1)
         self._is_dirty = True
 
@@ -337,7 +336,7 @@ class Window:
             py0 = offset_y + y * tile_h
             for x in range(self.maze.width):
                 px0 = offset_x + x * tile_w
-                cell = self._cells[y * self.maze.width + x]
+                mask = self.grid[y][x]
 
                 if (x, y) in self.maze.blocked:
                     self._render_image.put_rect(px0, py0, px0 + tile_w,
@@ -363,18 +362,18 @@ class Window:
                                                 by + box_h, exit_color)
 
                 N, E, S, W = 1, 2, 4, 8
-                if cell.mask & N:
+                if mask & N:
                     self._render_image.put_rect(px0, py0, px0 + tile_w,
                                                 py0 + wall_t, wall_color)
-                if cell.mask & S:
+                if mask & S:
                     self._render_image.put_rect(
                         px0, py0 + tile_h - wall_t, px0 + tile_w,
                         py0 + tile_h, wall_color
                     )
-                if cell.mask & W:
+                if mask & W:
                     self._render_image.put_rect(px0, py0, px0 + wall_t,
                                                 py0 + tile_h, wall_color)
-                if cell.mask & E:
+                if mask & E:
                     self._render_image.put_rect(
                         px0 + tile_w - wall_t, py0, px0 + tile_w,
                         py0 + tile_h, wall_color

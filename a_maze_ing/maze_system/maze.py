@@ -1,7 +1,6 @@
 import random
 import math
 from collections import deque
-from .cell import Cell
 from ..parser import Config
 
 N, E, S, W = 1, 2, 4, 8
@@ -164,62 +163,11 @@ file {self._config.name}")
 
         return grid
 
-    def path_finding(self, grid: list[list[int]], entry_pos: tuple[int, int],
-                     exit_pos: tuple[int, int]) -> list[tuple[int, int]]:
-        height = len(grid)
-        width = len(grid[0]) if height else 0
-        if not (0 <= entry_pos[0] < width and 0 <= entry_pos[1] < height):
-            return []
-        if not (0 <= exit_pos[0] < width and 0 <= exit_pos[1] < height):
-            return []
-
-        queue: deque[tuple[int, int]] = deque([entry_pos])
-        came_from: dict[tuple[int, int], tuple[int, int] | None] =\
-            {entry_pos: None}
-
-        while queue:
-            x, y = queue.popleft()
-            if (x, y) == exit_pos:
-                break
-
-            mask = grid[y][x]
-            for d in (N, E, S, W):
-                dx, dy = DELTA[d]
-                nx, ny = x + dx, y + dy
-                nxt = (nx, ny)
-                if 0 <= nx < width and 0 <= ny < height and\
-                        nxt not in came_from:
-                    if not (mask & d):
-                        came_from[nxt] = (x, y)
-                        queue.append(nxt)
-
-        if exit_pos not in came_from:
-            return []
-
-        path: list[tuple[int, int]] = []
-        cur: tuple[int, int] | None = exit_pos
-        while cur is not None:
-            path.append(cur)
-            cur = came_from[cur]
-        path.reverse()
-        return path
-
-    def convert_mask_to_cells(self, grid: list[list[int]]) -> list[Cell]:
-        cells: list[Cell] = []
-        for y in range(self.height):
-            for x in range(self.width):
-                cell: Cell = Cell(x, y, grid[y][x])
-                cell.set_neighbors(grid)
-                cells.append(cell)
-        return cells
-
     def path_find_dijkstra(self, grid: list[list[int]],
                            entry: tuple[int, int],
                            exit: tuple[int, int]) -> list[tuple[int, int]]:
-        values = {
-            (x, y): (
-                math.inf, (-1, -1)
-                ) for x in range(self.width) for y in range(self.height)}
+        values = {(x, y): (math.inf, (-1, -1))
+                  for x in range(self.width) for y in range(self.height)}
         values[entry] = (0, (-1, -1))
         queue = [entry]
 
@@ -253,7 +201,7 @@ file {self._config.name}")
         while queue:
             walk()
 
-        if not self._in_bounds(entry, (self.width, self.height)) or not\
+        if not self._in_bounds(entry, (self.width, self.height)) or not \
                 self._in_bounds(exit, (self.width, self.height)):
             return []
         if values[exit][0] == math.inf:
