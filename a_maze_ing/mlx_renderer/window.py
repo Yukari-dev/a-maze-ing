@@ -4,7 +4,7 @@ from mlx import Mlx
 from typing import Any
 from .image import Image
 from .HUD import HUD
-from ..maze_system import Maze
+from ..mazegen import MazeGenerator
 from ..output import OutputFile
 from ..parser import Parser
 
@@ -177,14 +177,14 @@ class Window:
         }
 
     def _create_maze(self) -> None:
-        self.maze = Maze(self._config)
+        self.maze = MazeGenerator(self._config)
         self.grid = self.maze.create_perfect_maze()
         if not self._config["PERFECT"]:
             self.maze.create_imperfect_maze(self.grid)
         if not self.maze.check_entry_and_exit(self._config["ENTRY"],
                                               self._config["EXIT"]):
             print(f"entry/exit are not within maze bounds in config file \
-                {sys.argv[1]}")
+{sys.argv[1]}")
             exit(1)
         self._is_dirty = True
 
@@ -192,7 +192,7 @@ class Window:
         if self._show_path:
             return
         self._path = self.maze.path_find_dijkstra(self.grid,
-                                                  self._player_pos,
+                                                  self._config["ENTRY"],
                                                   self._config["EXIT"])
 
     def _output_maze(self) -> None:

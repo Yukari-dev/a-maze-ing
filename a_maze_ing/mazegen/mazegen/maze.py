@@ -21,7 +21,7 @@ PATTERN_42 = [
 ]
 
 
-class Maze:
+class MazeGenerator:
     def __init__(self, config: Config) -> None:
         self._config = config
         self.width = config["WIDTH"]

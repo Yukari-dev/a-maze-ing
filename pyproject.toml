@@ -1,15 +1,19 @@
 [project]
 name = "a-maze-ing"
 version = "0.1.0"
-description = "Add your description here"
+description = "A MAZZEE ing"
 readme = "README.md"
 authors = [
-    { name = "Yukari-dev", email = "gnail102g@gmail.com" }
+    { name = "maoulad"},
+    { name = "ibelkaid"}
 ]
 requires-python = ">=3.10"
 dependencies = [
     "mlx",
 ]
+
+[tool.uv.workspace]
+members = ["a_maze_ing/mazegen"]
 
 [project.scripts]
 a-maze-ing = "a_maze_ing:main"
@@ -18,11 +22,14 @@ a-maze-ing = "a_maze_ing:main"
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.uv.build-backend]
+module-root = ""
+
 [tool.uv.sources]
 mlx = { path = "dist/mlx-2.2-py3-none-any.whl" }
 
-[tool.uv]
-package = false
+# [tool.uv]
+# package = false
 
 [[tool.mypy.overrides]]
 module = "mlx"
