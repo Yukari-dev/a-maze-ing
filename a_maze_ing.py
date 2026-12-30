@@ -4,6 +4,7 @@ except ModuleNotFoundError as e:
     print(e)
     exit(0)
 
+
 def main():
     window = Window()
     window.loop()

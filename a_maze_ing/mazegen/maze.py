@@ -1,6 +1,5 @@
 import random
 import math
-from collections import deque
 from ..parser import Config
 
 N, E, S, W = 1, 2, 4, 8
@@ -172,7 +171,7 @@ file {self._config.name}")
         queue = [entry]
 
         def is_valid(x: int, y: int) -> bool:
-            return 0 <= x < self.width and 0 <= y < self.height
+            return bool(0 <= x < self.width and 0 <= y < self.height)
 
         def walk() -> None:
             v = math.inf

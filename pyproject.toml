@@ -1,5 +1,5 @@
 [project]
-name = "a-maze-ing"
+name = "mazegen"
 version = "0.1.0"
 description = "A MAZZEE ing"
 readme = "README.md"
@@ -9,28 +9,28 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
+    "build>=1.6.1",
     "mlx",
+    "setuptools>=84.2.1",
 ]
-
-[tool.uv.workspace]
-members = ["a_maze_ing/mazegen"]
 
 [project.scripts]
 a-maze-ing = "a_maze_ing:main"
 
 [build-system]
-requires = ["uv_build>=0.13.10,<0.14.0"]
-build-backend = "uv_build"
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
 
 [tool.uv.build-backend]
 module-root = ""
 
 [tool.uv.sources]
-mlx = { path = "dist/mlx-2.2-py3-none-any.whl" }
-
-# [tool.uv]
-# package = false
+mlx = { path = "mlx/mlx-2.2-py3-none-any.whl" }
 
 [[tool.mypy.overrides]]
 module = "mlx"
 ignore_missing_imports = true
+
+[tool.setuptools.packages.find]
+where = ["a_maze_ing"]
+include = ["mazegen*"]
