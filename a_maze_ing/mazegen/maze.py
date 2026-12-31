@@ -21,11 +21,12 @@ PATTERN_42 = [
 
 
 class MazeGenerator:
-    def __init__(self, config: Config) -> None:
-        self._config = config
-        self.width = config["WIDTH"]
-        self.height = config["HEIGHT"]
-        self.seed = config["SEED"]
+    def __init__(self, width: int, height: int, seed: int, entry_pos: tuple[int, int], exit_pos: tuple[int, int]) -> None:
+        self.width = width
+        self.height = height
+        self.seed = seed
+        self.entry_pos = entry_pos
+        self.exit_pos = exit_pos
         self.blocked: set[tuple[int, int]] = set()
 
     def _compute_blocked(self) -> set[tuple[int, int]]:
@@ -38,15 +39,12 @@ class MazeGenerator:
         x_off = (self.width - pw) // 2
         y_off = (self.height - ph) // 2
         blocked: set[tuple[int, int]] = set()
-        s = self._config["ENTRY"]
-        e = self._config["EXIT"]
         for py in range(ph):
             for px in range(pw):
                 cell = (x_off + px, y_off + py)
                 if PATTERN_42[py][px]:
-                    if cell in (s, e):
-                        print(f"entry/exit point inside 42 pattern in config \
-file {self._config.name}")
+                    if cell in (self.entry_pos, self.exit_pos):
+                        print(f"entry/exit point inside 42 pattern in config")
                         exit(1)
                     blocked.add(cell)
         return blocked

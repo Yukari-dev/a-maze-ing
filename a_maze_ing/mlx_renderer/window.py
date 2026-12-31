@@ -138,6 +138,7 @@ class Window:
         self._create_maze()
         self._find_path()
         self._output_maze()
+        self._player_pos = (0, 0)
 
     @staticmethod
     def _on_key(keycode: int, state: dict[str, object]) -> int:
@@ -244,7 +245,10 @@ class Window:
 
         Exits the program if the entry or exit check fails.
         """
-        self.maze = MazeGenerator(self._config)
+        self.maze = MazeGenerator(
+            self._config["WIDTH"], self._config["HEIGHT"],
+            self._config["SEED"], self._config["ENTRY"], self._config["EXIT"],
+        )
         self.grid = self.maze.create_perfect_maze()
         if not self._config["PERFECT"]:
             self.maze.create_imperfect_maze(self.grid)
