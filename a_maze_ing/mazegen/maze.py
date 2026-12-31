@@ -1,6 +1,5 @@
 import random
 import math
-from ..parser import Config
 
 N, E, S, W = 1, 2, 4, 8
 OPPOSITE = {N: S, S: N, E: W, W: E}
@@ -21,7 +20,10 @@ PATTERN_42 = [
 
 
 class MazeGenerator:
-    def __init__(self, width: int, height: int, seed: int, entry_pos: tuple[int, int], exit_pos: tuple[int, int]) -> None:
+    def __init__(
+        self, width: int, height: int, seed: int,
+        entry_pos: tuple[int, int], exit_pos: tuple[int, int]
+    ) -> None:
         self.width = width
         self.height = height
         self.seed = seed
@@ -44,7 +46,7 @@ class MazeGenerator:
                 cell = (x_off + px, y_off + py)
                 if PATTERN_42[py][px]:
                     if cell in (self.entry_pos, self.exit_pos):
-                        print(f"entry/exit point inside 42 pattern in config")
+                        print("entry/exit point inside 42 pattern in config")
                         exit(1)
                     blocked.add(cell)
         return blocked
