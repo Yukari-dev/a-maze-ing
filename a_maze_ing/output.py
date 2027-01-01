@@ -1,11 +1,30 @@
+"""Writing of the maze output file."""
+
 
 class OutputFile:
+    """Write a maze and its solution to a file."""
     def __init__(self, file_name: str) -> None:
+        """Store the destination.
+
+        Args:
+            file_name: Output file path.
+        """
         self.file_name = file_name
 
     def output_maze(self, grid: list[list[int]], entry_pos: tuple[int, int],
                     exit_pos: tuple[int, int],
                     path: list[tuple[int, int]]) -> None:
+        """Write the hex grid, entry, exit and path letters.
+
+        Args:
+            grid: Maze grid.
+            entry_pos: Entry cell.
+            exit_pos: Exit cell.
+            path: Cells from entry to exit.
+
+        Raises:
+            OSError: If the file cannot be written.
+        """
         with open(self.file_name, mode="w") as file:
             for y in range(len(grid)):
                 for x in range(len(grid[0])):

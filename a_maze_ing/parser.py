@@ -1,24 +1,68 @@
+"""Parsing of the configuration file."""
+
 from collections.abc import Callable
-from typing import Any
+from typing import Any, NoReturn
 import sys
 
 
 class ConfigMethods:
+    """Converters from config text to Python values."""
     @staticmethod
     def config_int(arg: str) -> int:
+        """Convert a value to an integer.
+
+        Args:
+            arg: Raw value.
+
+        Raises:
+            ValueError: If the value is invalid.
+
+        Returns:
+            The integer.
+        """
         return int(arg)
 
     @staticmethod
     def config_coords(arg: str) -> tuple[int, int]:
+        """Convert ``x,y`` to coordinates.
+
+        Args:
+            arg: Raw value.
+
+        Raises:
+            ValueError: If the value is invalid.
+
+        Returns:
+            ``(x, y)``.
+        """
         x, y = arg.split(",")
         return (int(x), int(y))
 
     @staticmethod
     def config_str(arg: str) -> str:
+        """Keep a value as a string.
+
+        Args:
+            arg: Raw value.
+
+        Returns:
+            The same string.
+        """
         return arg
 
     @staticmethod
     def config_bool(arg: str) -> bool:
+        """Convert ``true`` or ``false``, any case.
+
+        Args:
+            arg: Raw value.
+
+        Raises:
+            ValueError: If the value is invalid.
+
+        Returns:
+            The boolean.
+        """
         val = arg.lower()
         if val == "true":
             return True
@@ -28,33 +72,75 @@ class ConfigMethods:
 
 
 class Config:
+    """Configuration options, accessed by key."""
     _options: dict[str, Any]
     name: str
 
     def __init__(self, options: dict[str, Any], name: str) -> None:
+        """Store the options.
+
+        Args:
+            options: Values by key.
+            name: Config file name.
+        """
         self._options = options
         self.name = name
 
     def __getitem__(self, key: str) -> Any:
+        """Get an option.
+
+        Args:
+            key: Option name.
+
+        Returns:
+            The stored value.
+        """
         return self._options[key]
 
 
 class Parser:
+    """Build a ``Config`` from the command line file."""
+
+    @staticmethod
+    def _err(kind: str, name: str, msg: str) -> NoReturn:
+        """Print a config error and exit.
+
+        Args:
+            kind: Error category, such as "Syntax" or "Key".
+            name: Config file name.
+            msg: What went wrong.
+        """
+        print(f"{kind} error in config file {name}: {msg}.", file=sys.stderr)
+        exit(1)
+
     @staticmethod
     def make_template() -> Config:
+        """Create the table of known keys.
+
+        Returns:
+            Config mapping each key to ``(converter, default)``.
+        """
         options: dict[str, tuple[Callable[[str], Any], Any]] = {
-            "WIDTH": (ConfigMethods.config_int, 20),
-            "HEIGHT": (ConfigMethods.config_int, 15),
-            "ENTRY": (ConfigMethods.config_coords, (0, 0)),
+            "WIDTH": (ConfigMethods.config_int, None),
+            "HEIGHT": (ConfigMethods.config_int, None),
+            "ENTRY": (ConfigMethods.config_coords, None),
             "EXIT": (ConfigMethods.config_coords, None),
-            "OUTPUT_FILE": (ConfigMethods.config_str, "maze.txt"),
-            "PERFECT": (ConfigMethods.config_bool, False),
+            "OUTPUT_FILE": (ConfigMethods.config_str, None),
+            "PERFECT": (ConfigMethods.config_bool, None),
             "SEED": (ConfigMethods.config_int, None)
         }
         return Config(options, "config.txt")
 
     @staticmethod
     def parse() -> Config:
+        """Read the config file named on the command line.
+
+        Exits the program on a usage, syntax, key or value error,
+        or if the file is not found.
+
+        Returns:
+            The parsed configuration.
+        """
         if len(sys.argv) != 2:
             print(f"Usage: python3 {sys.argv[0]} <config_file>")
             exit(1)
@@ -69,34 +155,39 @@ class Parser:
                         continue
                     args = line.split("=")
                     if len(args) != 2:
-                        print(f"Syntax error in config file {file.name}: \
-expected syntax: <key>=<value>", file=sys.stderr)
-                        exit(1)
+                        Parser._err("Syntax", file.name,
+                                    "expected syntax: <key>=<value>")
                     name, arg = args
                     if name == "" or arg == "":
-                        print(f"Syntax error in config file {file.name}: \
-expected syntax: <key>=<value>", file=sys.stderr)
-                        exit(1)
+                        Parser._err("Syntax", file.name,
+                                    "expected syntax: <key>=<value>")
                     if name in config._options.keys():
                         func = config[name][0]
                         try:
                             config._options[name] =\
                                 (func, config[name][0](arg))
                         except Exception:
-                            print(f"Invalid value for '{name}' in config file \
-{file.name}: '{arg}'", file=sys.stderr)
-                            exit(1)
+                            Parser._err("Value", file.name,
+                                        f"Invalid value for {name}: '{arg}'")
                     else:
-                        print(f"Invalid key in config file {file.name}: \
-'{name}'", file=sys.stderr)
+                        Parser._err("Key", file.name, f"Invalid key: {name}")
                         exit(1)
                 conf = Config({k: v[1] for k, v in config._options.items()},
                               sys.argv[1])
-                if conf["EXIT"] is None:
-                    conf._options["EXIT"] = (conf["WIDTH"] - 1,
-                                             conf["HEIGHT"] - 1)
+                missing = [k for k in ("WIDTH", "HEIGHT", "ENTRY",
+                           "EXIT", "OUTPUT_FILE", "PERFECT")
+                           if conf[k] is None]
+                if missing:
+                    Parser._err("Key", file.name,
+                                "Missing mandatory keys: "
+                                f"{', '.join(missing)}")
+                if conf["WIDTH"] < 1:
+                    Parser._err("Value", file.name,
+                                "Width must be greater than 0")
+                if conf["HEIGHT"] < 1:
+                    Parser._err("Value", file.name,
+                                "Height must be greater than 0")
                 return conf
 
-        except FileNotFoundError as e:
-            print(f"Config error: {e}")
-            exit(1)
+        except Exception as e:
+            Parser._err("File", file_name, f"{e}")

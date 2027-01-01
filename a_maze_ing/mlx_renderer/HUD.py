@@ -1,3 +1,5 @@
+"""HUD text drawn with a 5x7 bitmap font."""
+
 from .image import Image
 import typing
 
@@ -15,7 +17,7 @@ FONT_5X7: dict[str, typing.Any] = {
     "g": (0b00000, 0b00000, 0b01111, 0b10001, 0b01111, 0b00001, 0b01110),
     "h": (0b10000, 0b10000, 0b11110, 0b10001, 0b10001, 0b10001, 0b10001),
     "i": (0b00100, 0b00000, 0b01100, 0b00100, 0b00100, 0b00100, 0b01110),
-    "l": (0b01100, 0b00100, 0b00100, 0b01100, 0b00100, 0b00100, 0b01110),
+    "l": (0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110),
     "n": (0b00000, 0b00000, 0b10110, 0b11001, 0b10001, 0b10001, 0b10001),
     "o": (0b00000, 0b00000, 0b01110, 0b10001, 0b10001, 0b10001, 0b01110),
     "p": (0b00000, 0b00000, 0b11110, 0b10001, 0b11110, 0b10000, 0b10000),
@@ -28,6 +30,7 @@ FONT_5X7: dict[str, typing.Any] = {
 
 
 class HUD:
+    """A fixed line of text, prepared once."""
     _text: str
     _width: int
     _height: int
@@ -35,6 +38,12 @@ class HUD:
     _bitmap: list[list[bool]]
 
     def __init__(self, text: str, scale: int = 2) -> None:
+        """Build the bitmap of the text.
+
+        Args:
+            text: Text to show; unknown characters are blank.
+            scale: Pixel size of each font dot.
+        """
         self._text = text
         self._width = len(text) * (5 + 1)
         self._height = 7
@@ -59,6 +68,14 @@ class HUD:
         dst_y: int,
         color: int
     ) -> None:
+        """Draw the text.
+
+        Args:
+            target_img: Image to draw into.
+            dst_x: Left position.
+            dst_y: Top position.
+            color: Packed color.
+        """
         for y in range(self._height):
             py = dst_y + y * self._scale
             for x in range(self._width):
@@ -68,4 +85,9 @@ class HUD:
                                         py + self._scale, color)
 
     def get_width(self) -> int:
+        """Get the drawn width.
+
+        Returns:
+            Width in pixels.
+        """
         return self._width * self._scale

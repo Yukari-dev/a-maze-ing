@@ -264,8 +264,6 @@ class Window:
 
         Does nothing while the path is shown.
         """
-        if self._show_path:
-            return
         self._path = self.maze.path_find_dijkstra(self.grid,
                                                   self._config["ENTRY"],
                                                   self._config["EXIT"])
@@ -399,10 +397,13 @@ class Window:
         box_h = max(4, tile_h // 2)
         cx = px + (tile_w - box_w) // 2
         cy = py + (tile_h - box_h) // 2
-        self._render_image.put_rect(
-            cx, cy, cx + box_w, cy + box_h,
-            self._palettes[self._palette_idx]["floor"]
-        )
+        palette = self._palettes[self._palette_idx]
+        color = palette["floor"]
+        if (x, y) == self._config["ENTRY"]:
+            color = palette["entry"]
+        if (x, y) == self._config["EXIT"]:
+            color = palette["exit"]
+        self._render_image.put_rect(cx, cy, cx + box_w, cy + box_h, color)
 
     def draw_player(self) -> None:
         """Draw the player marker at its current cell."""

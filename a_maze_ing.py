@@ -1,3 +1,5 @@
+"""Entry point of the A-Maze-ing program."""
+
 try:
     from a_maze_ing import Window
 except ModuleNotFoundError as e:
@@ -6,6 +8,7 @@ except ModuleNotFoundError as e:
 
 
 def main():
+    """Open the maze window, run it and clean up."""
     window = Window()
     window.loop()
     window.destroy()
